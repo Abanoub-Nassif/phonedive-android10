@@ -306,7 +306,9 @@ class Overlay(private val svc: AgentService) {
         ).apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             y = dp(42f).toInt()
-            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            }
             title = "PhoneDive session end"
         }
         runCatching {
@@ -857,6 +859,8 @@ class Overlay(private val svc: AgentService) {
         private val fadeCursor = Runnable { invalidate() }
 
         private val pillDirty = Rect()
+        /** The area the ripples, trail, sparkles and cursor cover in the current frame. */
+        private val animDirty = Rect()
 
         /** Repaints only the capsule's own rectangle instead of the whole transparent screen. */
         fun invalidatePill() {
@@ -1012,6 +1016,9 @@ class Overlay(private val svc: AgentService) {
             canvas.translate(-offset[0].toFloat(), -offset[1].toFloat())
             val now = SystemClock.uptimeMillis()
             var again = false
+            // Only the area the ripples, the trail, the sparkles and the cursor cover is repainted:
+            // a full-screen invalidate 60 times a second is what made the overlay cost frames.
+            animDirty.setEmpty()
 
             // 1. Vector Ink Strokes with Contrast Rim (SkydiveInk style — legible on both light & dark apps!)
             for (ink in inks) {
@@ -1067,6 +1074,11 @@ class Overlay(private val svc: AgentService) {
                 canvas.drawCircle(r.first, r.second, rad, stroke)
                 stroke.color = Color.argb(alpha, 255, 255, 255); stroke.strokeWidth = dp(2.8f)
                 canvas.drawCircle(r.first, r.second, rad, stroke)
+                val pad = dp(8f)
+                animDirty.union(
+                    (r.first - rad - pad).toInt(), (r.second - rad - pad).toInt(),
+                    (r.first + rad + pad).toInt(), (r.second + rad + pad).toInt()
+                )
                 again = true
             }
 
@@ -1088,6 +1100,11 @@ class Overlay(private val svc: AgentService) {
                         stroke.strokeWidth = w
                         canvas.drawLine(p0.first, p0.second, p1.first, p1.second, stroke)
                     }
+                    val pad = dp(8f)
+                    animDirty.union(
+                        (minOf(p0.first, p1.first) - pad).toInt(), (minOf(p0.second, p1.second) - pad).toInt(),
+                        (maxOf(p0.first, p1.first) + pad).toInt(), (maxOf(p0.second, p1.second) + pad).toInt()
+                    )
                 }
                 again = true
             }
@@ -1100,7 +1117,14 @@ class Overlay(private val svc: AgentService) {
                 val sy = s.y + s.dy * easeOut
                 val r = dp(5.5f) * sin(t * Math.PI).toFloat().coerceAtLeast(0f)
                 val alpha = ((1f - t) * 240f).toInt()
-                if (r > 0.5f && alpha > 6) drawSparkle(canvas, sx, sy, r, s.color, alpha)
+                if (r > 0.5f && alpha > 6) {
+                    drawSparkle(canvas, sx, sy, r, s.color, alpha)
+                    val pad = dp(10f)
+                    animDirty.union(
+                        (sx - r - pad).toInt(), (sy - r - pad).toInt(),
+                        (sx + r + pad).toInt(), (sy + r + pad).toInt()
+                    )
+                }
                 again = true
             }
 
@@ -1176,7 +1200,10 @@ class Overlay(private val svc: AgentService) {
                 pill.getLocationOnScreen(pillAt)
                 pill.drawInto(canvas, (pillAt[0] + pill.width).toFloat(), pillAt[1].toFloat())
             }
-            if (again) postInvalidateOnAnimation()
+            if (again) {
+                // A cursor that has just faded needs one full frame; everything else has a rect.
+                if (animDirty.isEmpty) postInvalidateOnAnimation() else invalidate(animDirty)
+            }
         }
 
         private fun pillLabel(canvas: Canvas, s: String, x: Float, y: Float) {
@@ -1227,6 +1254,22 @@ class Overlay(private val svc: AgentService) {
             val clean = plain(d)
             return if (clean != null) "$base · $clean" else base
         }
+
+        /**
+         * The label for the state being drawn, kept between frames: building it costs a new
+         * Configuration context and a new string, and this used to happen 60 times a second.
+         */
+        private var cachedState: AgentState? = null
+        private var cachedDetail: String? = null
+        private var cachedText: String = ""
+        private fun currentText(): String {
+            if (cachedState != state || cachedDetail != detail) {
+                cachedState = state
+                cachedDetail = detail
+                cachedText = textOf(state, detail)
+            }
+            return cachedText
+        }
         private fun widthOf(text: String) = if (text.isEmpty()) capsuleH else capsuleH + dp(8f) + label.measureText(text) + dp(16f)
 
         fun show(st: AgentState, d: String?) {
@@ -1257,7 +1300,7 @@ class Overlay(private val svc: AgentService) {
         private fun progress(start: Long = t0) = if (start == 0L) 1f else ((SystemClock.uptimeMillis() - start) / ANIM_MS.toFloat()).coerceIn(0f, 1f)
 
         fun drawInto(canvas: Canvas, right: Float, top: Float) {
-            if (toW == 0f) { toW = widthOf(textOf(state, detail)); fromW = toW }
+            if (toW == 0f) { toW = widthOf(currentText()); fromW = toW }
             val raw = progress()
             val e = ease.getInterpolation(raw)
             val es = ease.getInterpolation(progress(tState))
@@ -1291,7 +1334,7 @@ class Overlay(private val svc: AgentService) {
                     label.alpha = ((1f - raw * 2f) * 255).toInt()
                     canvas.drawText(fromText, tx, ty, label)
                 }
-                val cur = textOf(state, detail)
+                val cur = currentText()
                 if (cur.isNotEmpty()) {
                     label.alpha = (((raw - 0.35f) / 0.65f).coerceIn(0f, 1f) * 255).toInt()
                     canvas.drawText(cur, tx, ty, label)

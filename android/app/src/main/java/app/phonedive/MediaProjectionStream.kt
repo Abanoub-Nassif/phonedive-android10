@@ -122,6 +122,8 @@ class MediaProjectionStream(private val context: Context) {
             if (pixelStride <= 0) return
             val rowPadding = rowStride - pixelStride * image.width
             val paddedW = image.width + rowPadding / pixelStride
+            // stop() recycles the scratch buffers, so nothing below may use them once it has run.
+            if (stopped.get()) return
             val full = fullBuf?.takeIf { !it.isRecycled && it.width == paddedW && it.height == image.height }
                 ?: runCatching { Bitmap.createBitmap(paddedW, image.height, Bitmap.Config.ARGB_8888) }.getOrNull()
                     ?: return
@@ -146,7 +148,9 @@ class MediaProjectionStream(private val context: Context) {
                 cachedFrame = out
                 lastFrameAtMs = SystemClock.uptimeMillis()
             }
-        } catch (_: Throwable) {
+        } catch (t: Throwable) {
+            // A frame that cannot be copied is a frame lost, and losing it silently hides a real bug.
+            if (!stopped.get()) L.w("MediaProjection", "frame dropped: ${t.javaClass.simpleName} ${t.message}")
         } finally {
             runCatching { image.close() }
         }
@@ -181,9 +185,9 @@ class MediaProjectionStream(private val context: Context) {
             thread = null
             cachedFrame?.recycle()
             cachedFrame = null
-            fullBuf?.recycle()
+            // The scratch buffers are owned by the frame thread, which may still be inside a copy.
+            // They are dropped here and left to the collector instead of being recycled underneath it.
             fullBuf = null
-            frameBuf?.recycle()
             frameBuf = null
             lastFrameAtMs = 0L
         }

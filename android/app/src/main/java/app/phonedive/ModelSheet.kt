@@ -136,7 +136,8 @@ class ModelSheet(
     private fun dp(v: Float) = (v * d).toInt()
     private fun str(id: Int, vararg args: Any) = activity.getString(id, *args)
 
-    private val dialog = BottomSheetDialog(activity)
+    /** The sheet's own dialog, so the screen that opened it can close it when it goes away. */
+    val dialog = BottomSheetDialog(activity)
     private val rail = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
     private val detail = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
     private var shown = prefs.provider

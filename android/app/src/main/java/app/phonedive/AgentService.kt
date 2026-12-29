@@ -190,7 +190,10 @@ class AgentService : AccessibilityService(), Voice.Listener {
         if (!sessionOn || !::screen.isInitialized) return
         treeRefreshJob?.cancel()
         treeRefreshJob = scope.launch(Dispatchers.Default) {
-            delay(90)
+            // A content change arrives dozens of times a second while typing or scrolling; one walk
+            // 400ms after the last one is enough, and only while something is waiting on the screen.
+            delay(400)
+            if (!agent.busy && !agent.waiting) return@launch
             screen.refreshCacheInBackground()
         }
     }

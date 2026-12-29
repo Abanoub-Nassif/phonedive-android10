@@ -130,6 +130,8 @@ class MainActivity : Activity() {
         return d
     }
     private var micBlocked = false
+    /** The OpenRouter credit was asked for once; a failure is not retried on every resume. */
+    private var creditWarmTried = false
 
     private val d get() = resources.displayMetrics.density
     private fun dp(v: Float) = (v * d).toInt()
@@ -1337,10 +1339,10 @@ class MainActivity : Activity() {
         if (asked) updateStatus?.text = getString(R.string.update_checking)
         scope.launch {
             val info = Updates.latest()
-            if (info != null) {
-                prefs.updateCheckedAt = now
-                prefs.latestVersion = info.version
-            }
+            // The check happened whether or not GitHub answered: a failure must not be retried on
+            // every resume.
+            prefs.updateCheckedAt = now
+            if (info != null) prefs.latestVersion = info.version
             when {
                 info == null -> if (asked) {
                     updateStatus?.text = getString(R.string.update_no_answer)
@@ -1769,9 +1771,9 @@ class MainActivity : Activity() {
                     .setPositiveButton(R.string.help_copy) { _, _ ->
                         getSystemService(android.content.ClipboardManager::class.java)
                             .setPrimaryClip(android.content.ClipData.newPlainText("PhoneDive", report))
-                    }.setNegativeButton(android.R.string.cancel, null).show()
+                    }.setNegativeButton(android.R.string.cancel, null).showTracked()
             }
-            .setNegativeButton(android.R.string.cancel, null).show()
+            .setNegativeButton(android.R.string.cancel, null).showTracked()
     }
 
     /** One row of requests to tap. The practice task comes first until the user tried it. */
@@ -1894,7 +1896,10 @@ class MainActivity : Activity() {
             onChanged = { refresh() },
             onAllOpenRouterModels = { showOpenRouterModelPicker(isBackup = false) },
             onMoreSettings = { setSettingsVisible(true) },
-        ).show()
+        ).also { sheet ->
+            liveDialogs += sheet.dialog
+            sheet.dialog.setOnDismissListener { liveDialogs -= sheet.dialog }
+        }.show()
     }
 
     private fun renderFaultCard() {
@@ -2384,7 +2389,7 @@ class MainActivity : Activity() {
             } else {
                 AlertDialog.Builder(this, dialogTheme).setTitle(R.string.allow_screens).setMessage(R.string.allow_screens_hint)
                     .setPositiveButton(R.string.btn_allow) { _, _ -> prefs.screenshotConsent = true; refresh() }
-                    .setNegativeButton(android.R.string.cancel, null).show()
+                    .setNegativeButton(android.R.string.cancel, null).showTracked()
             }
         })
         optionalPermList.addView(divider())
@@ -2523,7 +2528,10 @@ class MainActivity : Activity() {
                 setTextColor(accentGreen)
             }, lp(bottom = 8))
         }
-        if (!prefs.openrouterKey.isNullOrBlank() && OpenRouterStats.remainingCreditUsd == null) {
+        // One network call per session: renderProviders runs on every resume and every state change,
+        // and the credit is not known until the call comes back.
+        if (!prefs.openrouterKey.isNullOrBlank() && OpenRouterStats.remainingCreditUsd == null && !creditWarmTried) {
+            creditWarmTried = true
             val k = prefs.openrouterKey!!
             scope.launch {
                 OpenRouterPlanner(k, mainId).warm("")
