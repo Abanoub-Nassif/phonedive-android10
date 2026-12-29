@@ -1,0 +1,1668 @@
+{
+ "device": {
+  "id": "d02",
+  "label": "أصغر شاشة 480×800 عربي",
+  "os": "Android 10",
+  "api": 29,
+  "target": "default",
+  "profile": "pixel_2",
+  "size": "480x800",
+  "dpi": 160,
+  "locale": "ar-EG",
+  "font_scale": 1.15,
+  "ram_mb": 2048,
+  "persona": "big-font"
+ },
+ "persona": {
+  "id": "big-font",
+  "name_ar": "مستخدم بخط كبير",
+  "name_en": "Large-font user"
+ },
+ "env": {
+  "wm_size": "Physical size: 1080x1920\nOverride size: 480x800",
+  "density": "Physical density: 420\nOverride density: 160",
+  "font_scale": "1.15",
+  "locale": "ar-EG",
+  "am_config": "config: mcc310-mnc260-ar-rEG-ldrtl-sw480dp-w480dp-h728dp-large-notlong-notround-nowidecg-lowdr-port-notnight-mdpi-finger-keysexposed-qwerty-navhidden-nonav-752x480-v29",
+  "sdk": "29"
+ },
+ "notes": [],
+ "started_at": "2026-12-29T23:38:39Z",
+ "duration_s": 38,
+ "steps": [
+  {
+   "n": 1,
+   "label": "open-app",
+   "act": "launch",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 2755,
+   "total_ms": 3734,
+   "screenshot": "steps/01-open-app.png",
+   "ui": "ui/01-open-app.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "الإعدادات",
+     "bounds": {
+      "x1": 20,
+      "y1": 72,
+      "x2": 64,
+      "y2": 116
+     },
+     "detail": "44.0 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "فتح إعدادات إمكانية الوصول",
+     "bounds": {
+      "x1": 51,
+      "y1": 334,
+      "x2": 429,
+      "y2": 384
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "label": "home-shown",
+   "act": "assert_text",
+   "ok": true,
+   "detail": "seen",
+   "settle_ms": 2640,
+   "total_ms": 3788,
+   "screenshot": "steps/02-home-shown.png",
+   "ui": "ui/02-home-shown.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "الإعدادات",
+     "bounds": {
+      "x1": 20,
+      "y1": 72,
+      "x2": 64,
+      "y2": 116
+     },
+     "detail": "44.0 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "فتح إعدادات إمكانية الوصول",
+     "bounds": {
+      "x1": 51,
+      "y1": 334,
+      "x2": 429,
+      "y2": 384
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "label": "scroll-home",
+   "act": "swipe",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 2806,
+   "total_ms": 3252,
+   "screenshot": "steps/03-scroll-home.png",
+   "ui": "ui/03-scroll-home.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "",
+     "bounds": {
+      "x1": 380,
+      "y1": 24,
+      "x2": 444,
+      "y2": 58
+     },
+     "detail": "64.0 x 34.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "فتح إعدادات إمكانية الوصول",
+     "bounds": {
+      "x1": 51,
+      "y1": 184,
+      "x2": 429,
+      "y2": 234
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "label": "scroll-home-back",
+   "act": "swipe",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 2816,
+   "total_ms": 3241,
+   "screenshot": "steps/04-scroll-home-back.png",
+   "ui": "ui/04-scroll-home-back.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "الإعدادات",
+     "bounds": {
+      "x1": 20,
+      "y1": 72,
+      "x2": 64,
+      "y2": 116
+     },
+     "detail": "44.0 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "فتح إعدادات إمكانية الوصول",
+     "bounds": {
+      "x1": 51,
+      "y1": 334,
+      "x2": 429,
+      "y2": 384
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "label": "open-settings",
+   "act": "tap",
+   "ok": true,
+   "detail": "الإعدادات at 42,94",
+   "settle_ms": 2654,
+   "total_ms": 3900,
+   "screenshot": "steps/05-open-settings.png",
+   "ui": "ui/05-open-settings.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "تم",
+     "bounds": {
+      "x1": 20,
+      "y1": 72,
+      "x2": 70,
+      "y2": 116
+     },
+     "detail": "50.0 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "English",
+     "bounds": {
+      "x1": 240,
+      "y1": 203,
+      "x2": 441,
+      "y2": 242
+     },
+     "detail": "201.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "العربية",
+     "bounds": {
+      "x1": 39,
+      "y1": 203,
+      "x2": 240,
+      "y2": 242
+     },
+     "detail": "201.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "",
+     "bounds": {
+      "x1": 36,
+      "y1": 345,
+      "x2": 444,
+      "y2": 390
+     },
+     "detail": "408.0 x 45.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "تم",
+     "bounds": {
+      "x1": 20,
+      "y1": 72,
+      "x2": 70,
+      "y2": 116
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "العربية",
+     "bounds": {
+      "x1": 39,
+      "y1": 203,
+      "x2": 240,
+      "y2": 242
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Skydive",
+     "bounds": {
+      "x1": 151,
+      "y1": 356,
+      "x2": 413,
+      "y2": 379
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "ChatGPT WebRTC",
+     "bounds": {
+      "x1": 48,
+      "y1": 358,
+      "x2": 151,
+      "y2": 377
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Gemini Live",
+     "bounds": {
+      "x1": 144,
+      "y1": 405,
+      "x2": 413,
+      "y2": 428
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "OpenAI Realtime",
+     "bounds": {
+      "x1": 98,
+      "y1": 454,
+      "x2": 413,
+      "y2": 477
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "DeepSeek Flash",
+     "bounds": {
+      "x1": 101,
+      "y1": 601,
+      "x2": 413,
+      "y2": 624
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Gemini 3.8 Flash",
+     "bounds": {
+      "x1": 102,
+      "y1": 650,
+      "x2": 413,
+      "y2": 673
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "API مجاني",
+     "bounds": {
+      "x1": 48,
+      "y1": 652,
+      "x2": 102,
+      "y2": 671
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Claude",
+     "bounds": {
+      "x1": 100,
+      "y1": 699,
+      "x2": 413,
+      "y2": 722
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "label": "scroll-settings",
+   "act": "swipe",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 3311,
+   "total_ms": 3785,
+   "screenshot": "steps/06-scroll-settings.png",
+   "ui": "ui/06-scroll-settings.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "تكيّفي",
+     "bounds": {
+      "x1": 307,
+      "y1": 42,
+      "x2": 441,
+      "y2": 81
+     },
+     "detail": "134.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "إيقاف",
+     "bounds": {
+      "x1": 173,
+      "y1": 42,
+      "x2": 307,
+      "y2": 81
+     },
+     "detail": "134.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "منخفض دائماً",
+     "bounds": {
+      "x1": 39,
+      "y1": 42,
+      "x2": 173,
+      "y2": 81
+     },
+     "detail": "134.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "",
+     "bounds": {
+      "x1": 36,
+      "y1": 158,
+      "x2": 444,
+      "y2": 203
+     },
+     "detail": "408.0 x 45.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "ذكي",
+     "bounds": {
+      "x1": 341,
+      "y1": 335,
+      "x2": 441,
+      "y2": 374
+     },
+     "detail": "100.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "Hey Jarvis",
+     "bounds": {
+      "x1": 241,
+      "y1": 335,
+      "x2": 341,
+      "y2": 374
+     },
+     "detail": "100.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "مباشر",
+     "bounds": {
+      "x1": 140,
+      "y1": 335,
+      "x2": 241,
+      "y2": 374
+     },
+     "detail": "101.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "كتابة",
+     "bounds": {
+      "x1": 39,
+      "y1": 335,
+      "x2": 140,
+      "y2": 374
+     },
+     "detail": "101.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "توجيه",
+     "bounds": {
+      "x1": 240,
+      "y1": 446,
+      "x2": 441,
+      "y2": 485
+     },
+     "detail": "201.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "انتظار الدور",
+     "bounds": {
+      "x1": 39,
+      "y1": 446,
+      "x2": 240,
+      "y2": 485
+     },
+     "detail": "201.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "٠٫٨ ث",
+     "bounds": {
+      "x1": 341,
+      "y1": 686,
+      "x2": 441,
+      "y2": 725
+     },
+     "detail": "100.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "١٫٢ ث",
+     "bounds": {
+      "x1": 241,
+      "y1": 686,
+      "x2": 341,
+      "y2": 725
+     },
+     "detail": "100.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "١٫٨ ث",
+     "bounds": {
+      "x1": 140,
+      "y1": 686,
+      "x2": 241,
+      "y2": 725
+     },
+     "detail": "101.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "٢٫٥ ث",
+     "bounds": {
+      "x1": 39,
+      "y1": 686,
+      "x2": 140,
+      "y2": 725
+     },
+     "detail": "101.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "تكيّفي",
+     "bounds": {
+      "x1": 307,
+      "y1": 42,
+      "x2": 441,
+      "y2": 81
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "مباشر",
+     "bounds": {
+      "x1": 140,
+      "y1": 335,
+      "x2": 241,
+      "y2": 374
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "توجيه",
+     "bounds": {
+      "x1": 240,
+      "y1": 446,
+      "x2": 441,
+      "y2": 485
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "٠٫٨ ث",
+     "bounds": {
+      "x1": 341,
+      "y1": 686,
+      "x2": 441,
+      "y2": 725
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 3.3s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": true
+    }
+   ]
+  },
+  {
+   "n": 7,
+   "label": "scroll-settings-more",
+   "act": "swipe",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 3303,
+   "total_ms": 3710,
+   "screenshot": "steps/07-scroll-settings-more.png",
+   "ui": "ui/07-scroll-settings-more.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "إيقاف",
+     "bounds": {
+      "x1": 307,
+      "y1": 24,
+      "x2": 441,
+      "y2": 42
+     },
+     "detail": "134.0 x 18.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "Gemini",
+     "bounds": {
+      "x1": 173,
+      "y1": 24,
+      "x2": 307,
+      "y2": 42
+     },
+     "detail": "134.0 x 18.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "النظام",
+     "bounds": {
+      "x1": 39,
+      "y1": 24,
+      "x2": 173,
+      "y2": 42
+     },
+     "detail": "134.0 x 18.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "مفعّلة",
+     "bounds": {
+      "x1": 38,
+      "y1": 75,
+      "x2": 84,
+      "y2": 102
+     },
+     "detail": "46.0 x 27.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "إيقاف",
+     "bounds": {
+      "x1": 38,
+      "y1": 246,
+      "x2": 84,
+      "y2": 273
+     },
+     "detail": "46.0 x 27.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "اختار التطبيقات الخاصة",
+     "bounds": {
+      "x1": 36,
+      "y1": 521,
+      "x2": 444,
+      "y2": 561
+     },
+     "detail": "408.0 x 40.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "امسح السجل",
+     "bounds": {
+      "x1": 36,
+      "y1": 594,
+      "x2": 444,
+      "y2": 634
+     },
+     "detail": "408.0 x 40.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "توكن جسر Claude",
+     "bounds": {
+      "x1": 36,
+      "y1": 638,
+      "x2": 444,
+      "y2": 678
+     },
+     "detail": "408.0 x 40.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "إيقاف",
+     "bounds": {
+      "x1": 307,
+      "y1": 24,
+      "x2": 441,
+      "y2": 42
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 3.3s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": true
+    }
+   ]
+  },
+  {
+   "n": 8,
+   "label": "scroll-settings-up",
+   "act": "swipe",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 3314,
+   "total_ms": 3723,
+   "screenshot": "steps/08-scroll-settings-up.png",
+   "ui": "ui/08-scroll-settings-up.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "تكيّفي",
+     "bounds": {
+      "x1": 307,
+      "y1": 41,
+      "x2": 441,
+      "y2": 80
+     },
+     "detail": "134.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "إيقاف",
+     "bounds": {
+      "x1": 173,
+      "y1": 41,
+      "x2": 307,
+      "y2": 80
+     },
+     "detail": "134.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "منخفض دائماً",
+     "bounds": {
+      "x1": 39,
+      "y1": 41,
+      "x2": 173,
+      "y2": 80
+     },
+     "detail": "134.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "",
+     "bounds": {
+      "x1": 36,
+      "y1": 157,
+      "x2": 444,
+      "y2": 202
+     },
+     "detail": "408.0 x 45.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "ذكي",
+     "bounds": {
+      "x1": 341,
+      "y1": 334,
+      "x2": 441,
+      "y2": 373
+     },
+     "detail": "100.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "Hey Jarvis",
+     "bounds": {
+      "x1": 241,
+      "y1": 334,
+      "x2": 341,
+      "y2": 373
+     },
+     "detail": "100.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "مباشر",
+     "bounds": {
+      "x1": 140,
+      "y1": 334,
+      "x2": 241,
+      "y2": 373
+     },
+     "detail": "101.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "كتابة",
+     "bounds": {
+      "x1": 39,
+      "y1": 334,
+      "x2": 140,
+      "y2": 373
+     },
+     "detail": "101.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "توجيه",
+     "bounds": {
+      "x1": 240,
+      "y1": 445,
+      "x2": 441,
+      "y2": 484
+     },
+     "detail": "201.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "انتظار الدور",
+     "bounds": {
+      "x1": 39,
+      "y1": 445,
+      "x2": 240,
+      "y2": 484
+     },
+     "detail": "201.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "٠٫٨ ث",
+     "bounds": {
+      "x1": 341,
+      "y1": 685,
+      "x2": 441,
+      "y2": 724
+     },
+     "detail": "100.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "١٫٢ ث",
+     "bounds": {
+      "x1": 241,
+      "y1": 685,
+      "x2": 341,
+      "y2": 724
+     },
+     "detail": "100.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "١٫٨ ث",
+     "bounds": {
+      "x1": 140,
+      "y1": 685,
+      "x2": 241,
+      "y2": 724
+     },
+     "detail": "101.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "٢٫٥ ث",
+     "bounds": {
+      "x1": 39,
+      "y1": 685,
+      "x2": 140,
+      "y2": 724
+     },
+     "detail": "101.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "تكيّفي",
+     "bounds": {
+      "x1": 307,
+      "y1": 41,
+      "x2": 441,
+      "y2": 80
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "مباشر",
+     "bounds": {
+      "x1": 140,
+      "y1": 334,
+      "x2": 241,
+      "y2": 373
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "توجيه",
+     "bounds": {
+      "x1": 240,
+      "y1": 445,
+      "x2": 441,
+      "y2": 484
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "٠٫٨ ث",
+     "bounds": {
+      "x1": 341,
+      "y1": 685,
+      "x2": 441,
+      "y2": 724
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 3.3s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": true
+    }
+   ]
+  },
+  {
+   "n": 9,
+   "label": "close-settings",
+   "act": "tap",
+   "ok": false,
+   "detail": "not found: ['Done', 'تم']",
+   "settle_ms": 2639,
+   "total_ms": 3791,
+   "screenshot": "steps/09-close-settings.png",
+   "ui": "ui/09-close-settings.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "تكيّفي",
+     "bounds": {
+      "x1": 307,
+      "y1": 41,
+      "x2": 441,
+      "y2": 80
+     },
+     "detail": "134.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "إيقاف",
+     "bounds": {
+      "x1": 173,
+      "y1": 41,
+      "x2": 307,
+      "y2": 80
+     },
+     "detail": "134.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "منخفض دائماً",
+     "bounds": {
+      "x1": 39,
+      "y1": 41,
+      "x2": 173,
+      "y2": 80
+     },
+     "detail": "134.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "",
+     "bounds": {
+      "x1": 36,
+      "y1": 157,
+      "x2": 444,
+      "y2": 202
+     },
+     "detail": "408.0 x 45.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "ذكي",
+     "bounds": {
+      "x1": 341,
+      "y1": 334,
+      "x2": 441,
+      "y2": 373
+     },
+     "detail": "100.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "Hey Jarvis",
+     "bounds": {
+      "x1": 241,
+      "y1": 334,
+      "x2": 341,
+      "y2": 373
+     },
+     "detail": "100.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "مباشر",
+     "bounds": {
+      "x1": 140,
+      "y1": 334,
+      "x2": 241,
+      "y2": 373
+     },
+     "detail": "101.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "كتابة",
+     "bounds": {
+      "x1": 39,
+      "y1": 334,
+      "x2": 140,
+      "y2": 373
+     },
+     "detail": "101.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "توجيه",
+     "bounds": {
+      "x1": 240,
+      "y1": 445,
+      "x2": 441,
+      "y2": 484
+     },
+     "detail": "201.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "انتظار الدور",
+     "bounds": {
+      "x1": 39,
+      "y1": 445,
+      "x2": 240,
+      "y2": 484
+     },
+     "detail": "201.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "٠٫٨ ث",
+     "bounds": {
+      "x1": 341,
+      "y1": 685,
+      "x2": 441,
+      "y2": 724
+     },
+     "detail": "100.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "١٫٢ ث",
+     "bounds": {
+      "x1": 241,
+      "y1": 685,
+      "x2": 341,
+      "y2": 724
+     },
+     "detail": "100.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "١٫٨ ث",
+     "bounds": {
+      "x1": 140,
+      "y1": 685,
+      "x2": 241,
+      "y2": 724
+     },
+     "detail": "101.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "٢٫٥ ث",
+     "bounds": {
+      "x1": 39,
+      "y1": 685,
+      "x2": 140,
+      "y2": 724
+     },
+     "detail": "101.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "تكيّفي",
+     "bounds": {
+      "x1": 307,
+      "y1": 41,
+      "x2": 441,
+      "y2": 80
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "مباشر",
+     "bounds": {
+      "x1": 140,
+      "y1": 334,
+      "x2": 241,
+      "y2": 373
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "توجيه",
+     "bounds": {
+      "x1": 240,
+      "y1": 445,
+      "x2": 441,
+      "y2": 484
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "٠٫٨ ث",
+     "bounds": {
+      "x1": 341,
+      "y1": 685,
+      "x2": 441,
+      "y2": 724
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    }
+   ]
+  },
+  {
+   "n": 10,
+   "label": "home-again",
+   "act": "assert_text",
+   "ok": false,
+   "detail": "not seen",
+   "settle_ms": 2642,
+   "total_ms": 3783,
+   "screenshot": "steps/10-home-again.png",
+   "ui": "ui/10-home-again.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "تكيّفي",
+     "bounds": {
+      "x1": 307,
+      "y1": 41,
+      "x2": 441,
+      "y2": 80
+     },
+     "detail": "134.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "إيقاف",
+     "bounds": {
+      "x1": 173,
+      "y1": 41,
+      "x2": 307,
+      "y2": 80
+     },
+     "detail": "134.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "منخفض دائماً",
+     "bounds": {
+      "x1": 39,
+      "y1": 41,
+      "x2": 173,
+      "y2": 80
+     },
+     "detail": "134.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "",
+     "bounds": {
+      "x1": 36,
+      "y1": 157,
+      "x2": 444,
+      "y2": 202
+     },
+     "detail": "408.0 x 45.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "ذكي",
+     "bounds": {
+      "x1": 341,
+      "y1": 334,
+      "x2": 441,
+      "y2": 373
+     },
+     "detail": "100.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "Hey Jarvis",
+     "bounds": {
+      "x1": 241,
+      "y1": 334,
+      "x2": 341,
+      "y2": 373
+     },
+     "detail": "100.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "مباشر",
+     "bounds": {
+      "x1": 140,
+      "y1": 334,
+      "x2": 241,
+      "y2": 373
+     },
+     "detail": "101.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "كتابة",
+     "bounds": {
+      "x1": 39,
+      "y1": 334,
+      "x2": 140,
+      "y2": 373
+     },
+     "detail": "101.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "توجيه",
+     "bounds": {
+      "x1": 240,
+      "y1": 445,
+      "x2": 441,
+      "y2": 484
+     },
+     "detail": "201.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "انتظار الدور",
+     "bounds": {
+      "x1": 39,
+      "y1": 445,
+      "x2": 240,
+      "y2": 484
+     },
+     "detail": "201.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "٠٫٨ ث",
+     "bounds": {
+      "x1": 341,
+      "y1": 685,
+      "x2": 441,
+      "y2": 724
+     },
+     "detail": "100.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "١٫٢ ث",
+     "bounds": {
+      "x1": 241,
+      "y1": 685,
+      "x2": 341,
+      "y2": 724
+     },
+     "detail": "100.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "١٫٨ ث",
+     "bounds": {
+      "x1": 140,
+      "y1": 685,
+      "x2": 241,
+      "y2": 724
+     },
+     "detail": "101.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "٢٫٥ ث",
+     "bounds": {
+      "x1": 39,
+      "y1": 685,
+      "x2": 140,
+      "y2": 724
+     },
+     "detail": "101.0 x 39.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "تكيّفي",
+     "bounds": {
+      "x1": 307,
+      "y1": 41,
+      "x2": 441,
+      "y2": 80
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "مباشر",
+     "bounds": {
+      "x1": 140,
+      "y1": 334,
+      "x2": 241,
+      "y2": 373
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "توجيه",
+     "bounds": {
+      "x1": 240,
+      "y1": 445,
+      "x2": 441,
+      "y2": 484
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "٠٫٨ ث",
+     "bounds": {
+      "x1": 341,
+      "y1": 685,
+      "x2": 441,
+      "y2": 724
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    }
+   ]
+  }
+ ],
+ "crashes": [],
+ "meminfo_total": "TOTAL    43226    31684     3000        0    32924    29415     3508\n               TOTAL:    ٤٣٢٢٦      TOTAL SWAP (KB):        ٠",
+ "summary": {
+  "steps": 10,
+  "failed_steps": 2,
+  "slow_steps": 3,
+  "findings": {
+   "minor": 106
+  },
+  "real": 3,
+  "signals": 103,
+  "real_by_kind": {
+   "slow_screen": 3
+  },
+  "signal_by_kind": {
+   "possible_clip": 31,
+   "small_target": 72
+  },
+  "worst": "minor",
+  "crash": false
+ }
+}

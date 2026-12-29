@@ -1,0 +1,631 @@
+{
+ "device": {
+  "id": "d09",
+  "label": "1080×1920 إنجليزي خروج ودخول",
+  "os": "Android 16",
+  "api": 36,
+  "target": "default",
+  "profile": "pixel_2",
+  "size": "1080x1920",
+  "dpi": 480,
+  "locale": "en-US",
+  "font_scale": 1.15,
+  "ram_mb": 2048,
+  "persona": "exit-return"
+ },
+ "persona": {
+  "id": "exit-return",
+  "name_ar": "مستخدم بيخرج ويدخل ويكمل",
+  "name_en": "Leave and come back"
+ },
+ "env": {
+  "wm_size": "Physical size: 1080x1920",
+  "density": "Physical density: 420\nOverride density: 480",
+  "font_scale": "1.15",
+  "locale": "en-US",
+  "am_config": "config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w360dp-h640dp-normal-long-notround-nowidecg-lowdr-port-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-1920x1080-v36",
+  "sdk": "36"
+ },
+ "notes": [],
+ "started_at": "2026-12-29T23:39:23Z",
+ "duration_s": 66,
+ "steps": [
+  {
+   "n": 1,
+   "label": "open-app",
+   "act": "launch",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 5084,
+   "total_ms": 7305,
+   "screenshot": "steps/01-open-app.png",
+   "ui": "ui/01-open-app.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "Settings",
+     "bounds": {
+      "x1": 888,
+      "y1": 108,
+      "x2": 1020,
+      "y2": 240
+     },
+     "detail": "44.0 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Open Accessibility settings",
+     "bounds": {
+      "x1": 153,
+      "y1": 1009,
+      "x2": 927,
+      "y2": 1159
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 5.1s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": true
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "label": "home-shown",
+   "act": "assert_text",
+   "ok": true,
+   "detail": "seen",
+   "settle_ms": 4465,
+   "total_ms": 6539,
+   "screenshot": "steps/02-home-shown.png",
+   "ui": "ui/02-home-shown.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "Settings",
+     "bounds": {
+      "x1": 888,
+      "y1": 108,
+      "x2": 1020,
+      "y2": 240
+     },
+     "detail": "44.0 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Open Accessibility settings",
+     "bounds": {
+      "x1": 153,
+      "y1": 1009,
+      "x2": 927,
+      "y2": 1159
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 4.5s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": true
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "label": "go-home",
+   "act": "home",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 5045,
+   "total_ms": 5073,
+   "screenshot": "steps/03-go-home.png",
+   "ui": "ui/03-go-home.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "",
+     "bounds": {
+      "x1": 197,
+      "y1": 180,
+      "x2": 1013,
+      "y2": 310
+     },
+     "detail": "272.0 x 43.3 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Phone",
+     "bounds": {
+      "x1": 25,
+      "y1": 1587,
+      "x2": 231,
+      "y2": 1773
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Messaging",
+     "bounds": {
+      "x1": 231,
+      "y1": 1587,
+      "x2": 437,
+      "y2": 1773
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "WebView Browser Tester",
+     "bounds": {
+      "x1": 643,
+      "y1": 1587,
+      "x2": 849,
+      "y2": 1773
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Camera",
+     "bounds": {
+      "x1": 849,
+      "y1": 1587,
+      "x2": 1055,
+      "y2": 1773
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 5.0s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": false
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "label": "stay-out",
+   "act": "wait",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 4480,
+   "total_ms": 7480,
+   "screenshot": "steps/04-stay-out.png",
+   "ui": "ui/04-stay-out.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "",
+     "bounds": {
+      "x1": 197,
+      "y1": 180,
+      "x2": 1013,
+      "y2": 310
+     },
+     "detail": "272.0 x 43.3 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Phone",
+     "bounds": {
+      "x1": 25,
+      "y1": 1587,
+      "x2": 231,
+      "y2": 1773
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Messaging",
+     "bounds": {
+      "x1": 231,
+      "y1": 1587,
+      "x2": 437,
+      "y2": 1773
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "WebView Browser Tester",
+     "bounds": {
+      "x1": 643,
+      "y1": 1587,
+      "x2": 849,
+      "y2": 1773
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Camera",
+     "bounds": {
+      "x1": 849,
+      "y1": 1587,
+      "x2": 1055,
+      "y2": 1773
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 4.5s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": false
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "label": "come-back",
+   "act": "relaunch",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 5163,
+   "total_ms": 7765,
+   "screenshot": "steps/05-come-back.png",
+   "ui": "ui/05-come-back.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "Settings",
+     "bounds": {
+      "x1": 888,
+      "y1": 108,
+      "x2": 1020,
+      "y2": 240
+     },
+     "detail": "44.0 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Open Accessibility settings",
+     "bounds": {
+      "x1": 153,
+      "y1": 1009,
+      "x2": 927,
+      "y2": 1159
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 5.2s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": false
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "label": "state-kept",
+   "act": "assert_text",
+   "ok": true,
+   "detail": "seen",
+   "settle_ms": 4482,
+   "total_ms": 6588,
+   "screenshot": "steps/06-state-kept.png",
+   "ui": "ui/06-state-kept.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "Settings",
+     "bounds": {
+      "x1": 888,
+      "y1": 108,
+      "x2": 1020,
+      "y2": 240
+     },
+     "detail": "44.0 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Open Accessibility settings",
+     "bounds": {
+      "x1": 153,
+      "y1": 1009,
+      "x2": 927,
+      "y2": 1159
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 4.5s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": false
+    }
+   ]
+  },
+  {
+   "n": 7,
+   "label": "kill-from-recents",
+   "act": "force_stop",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 4862,
+   "total_ms": 4904,
+   "screenshot": "steps/07-kill-from-recents.png",
+   "ui": "ui/07-kill-from-recents.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "",
+     "bounds": {
+      "x1": 197,
+      "y1": 180,
+      "x2": 1013,
+      "y2": 310
+     },
+     "detail": "272.0 x 43.3 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Phone",
+     "bounds": {
+      "x1": 25,
+      "y1": 1587,
+      "x2": 231,
+      "y2": 1773
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Messaging",
+     "bounds": {
+      "x1": 231,
+      "y1": 1587,
+      "x2": 437,
+      "y2": 1773
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "WebView Browser Tester",
+     "bounds": {
+      "x1": 643,
+      "y1": 1587,
+      "x2": 849,
+      "y2": 1773
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Camera",
+     "bounds": {
+      "x1": 849,
+      "y1": 1587,
+      "x2": 1055,
+      "y2": 1773
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 4.9s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": false
+    }
+   ]
+  },
+  {
+   "n": 8,
+   "label": "open-again",
+   "act": "relaunch",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 5110,
+   "total_ms": 7745,
+   "screenshot": "steps/08-open-again.png",
+   "ui": "ui/08-open-again.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "Settings",
+     "bounds": {
+      "x1": 888,
+      "y1": 108,
+      "x2": 1020,
+      "y2": 240
+     },
+     "detail": "44.0 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Open Accessibility settings",
+     "bounds": {
+      "x1": 153,
+      "y1": 1009,
+      "x2": 927,
+      "y2": 1159
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 5.1s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": false
+    }
+   ]
+  },
+  {
+   "n": 9,
+   "label": "still-works",
+   "act": "assert_text",
+   "ok": true,
+   "detail": "seen",
+   "settle_ms": 4480,
+   "total_ms": 6548,
+   "screenshot": "steps/09-still-works.png",
+   "ui": "ui/09-still-works.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "Settings",
+     "bounds": {
+      "x1": 888,
+      "y1": 108,
+      "x2": 1020,
+      "y2": 240
+     },
+     "detail": "44.0 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Open Accessibility settings",
+     "bounds": {
+      "x1": 153,
+      "y1": 1009,
+      "x2": 927,
+      "y2": 1159
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 4.5s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": false
+    }
+   ]
+  }
+ ],
+ "crashes": [],
+ "meminfo_total": "TOTAL    29340    20660     2748        0   156876    34731    26229     4211\n           TOTAL PSS:    29340            TOTAL RSS:   156876      TOTAL SWAP (KB):        0",
+ "summary": {
+  "steps": 9,
+  "failed_steps": 0,
+  "slow_steps": 9,
+  "findings": {
+   "minor": 36
+  },
+  "real": 9,
+  "signals": 27,
+  "real_by_kind": {
+   "slow_screen": 9
+  },
+  "signal_by_kind": {
+   "possible_clip": 18,
+   "small_target": 9
+  },
+  "worst": "minor",
+  "crash": false
+ }
+}

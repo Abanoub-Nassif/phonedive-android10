@@ -1,0 +1,596 @@
+{
+ "device": {
+  "id": "d10",
+  "label": "720×1600 إنجليزي دوران الشاشة",
+  "os": "Android 10",
+  "api": 29,
+  "target": "default",
+  "profile": "pixel_2",
+  "size": "720x1600",
+  "dpi": 240,
+  "locale": "en-US",
+  "font_scale": 1.15,
+  "ram_mb": 2048,
+  "persona": "rotate"
+ },
+ "persona": {
+  "id": "rotate",
+  "name_ar": "مستخدم بيدوّر الشاشة",
+  "name_en": "Screen rotator"
+ },
+ "env": {
+  "wm_size": "Physical size: 1080x1920",
+  "density": "Physical density: 420\nOverride density: 240",
+  "font_scale": "1.15",
+  "locale": "en-US",
+  "am_config": "config: mcc310-mnc260-en-rUS-ldltr-sw720dp-w720dp-h1208dp-large-long-notround-nowidecg-lowdr-port-notnight-hdpi-finger-keysexposed-qwerty-navhidden-nonav-1848x1080-v29",
+  "sdk": "29"
+ },
+ "notes": [
+  "screen size 720x1600 did not stick; the device stayed at Physical size: 1080x1920",
+  "screenshots are 1080x1920, not the requested 720x1600"
+ ],
+ "started_at": "2026-12-29T23:38:37Z",
+ "duration_s": 38,
+ "steps": [
+  {
+   "n": 1,
+   "label": "open-app",
+   "act": "launch",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 2844,
+   "total_ms": 4308,
+   "screenshot": "steps/01-open-app.png",
+   "ui": "ui/01-open-app.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "Settings",
+     "bounds": {
+      "x1": 984,
+      "y1": 108,
+      "x2": 1050,
+      "y2": 174
+     },
+     "detail": "44.0 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Setup",
+     "bounds": {
+      "x1": 891,
+      "y1": 127,
+      "x2": 953,
+      "y2": 155
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Open Accessibility settings",
+     "bounds": {
+      "x1": 76,
+      "y1": 631,
+      "x2": 1004,
+      "y2": 706
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "label": "landscape",
+   "act": "rotate",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 2759,
+   "total_ms": 4379,
+   "screenshot": "steps/02-landscape.png",
+   "ui": "ui/02-landscape.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "Settings",
+     "bounds": {
+      "x1": 1824,
+      "y1": 108,
+      "x2": 1890,
+      "y2": 174
+     },
+     "detail": "44.0 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Setup",
+     "bounds": {
+      "x1": 1731,
+      "y1": 127,
+      "x2": 1793,
+      "y2": 155
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Open Accessibility settings",
+     "bounds": {
+      "x1": 76,
+      "y1": 498,
+      "x2": 1844,
+      "y2": 573
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "label": "settle-landscape",
+   "act": "wait",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 2710,
+   "total_ms": 4710,
+   "screenshot": "steps/03-settle-landscape.png",
+   "ui": "ui/03-settle-landscape.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "Settings",
+     "bounds": {
+      "x1": 1824,
+      "y1": 108,
+      "x2": 1890,
+      "y2": 174
+     },
+     "detail": "44.0 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Setup",
+     "bounds": {
+      "x1": 1731,
+      "y1": 127,
+      "x2": 1793,
+      "y2": 155
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Open Accessibility settings",
+     "bounds": {
+      "x1": 76,
+      "y1": 498,
+      "x2": 1844,
+      "y2": 573
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "label": "settings-in-landscape",
+   "act": "tap",
+   "ok": true,
+   "detail": "Settings at 1857,141",
+   "settle_ms": 2821,
+   "total_ms": 4165,
+   "screenshot": "steps/04-settings-in-landscape.png",
+   "ui": "ui/04-settings-in-landscape.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "Done",
+     "bounds": {
+      "x1": 1780,
+      "y1": 108,
+      "x2": 1890,
+      "y2": 174
+     },
+     "detail": "73.3 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "English",
+     "bounds": {
+      "x1": 58,
+      "y1": 303,
+      "x2": 960,
+      "y2": 360
+     },
+     "detail": "601.3 x 38.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "العربية",
+     "bounds": {
+      "x1": 960,
+      "y1": 303,
+      "x2": 1862,
+      "y2": 360
+     },
+     "detail": "601.3 x 38.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "",
+     "bounds": {
+      "x1": 54,
+      "y1": 513,
+      "x2": 1866,
+      "y2": 579
+     },
+     "detail": "1208.0 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "",
+     "bounds": {
+      "x1": 54,
+      "y1": 945,
+      "x2": 1866,
+      "y2": 1008
+     },
+     "detail": "1208.0 x 42.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Setup",
+     "bounds": {
+      "x1": 1687,
+      "y1": 127,
+      "x2": 1749,
+      "y2": 155
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Done",
+     "bounds": {
+      "x1": 1780,
+      "y1": 108,
+      "x2": 1890,
+      "y2": 174
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "English",
+     "bounds": {
+      "x1": 58,
+      "y1": 303,
+      "x2": 960,
+      "y2": 360
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "API Key",
+     "bounds": {
+      "x1": 1779,
+      "y1": 676,
+      "x2": 1848,
+      "y2": 704
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "label": "close-settings",
+   "act": "tap",
+   "ok": true,
+   "detail": "Done at 1835,141",
+   "settle_ms": 2749,
+   "total_ms": 4096,
+   "screenshot": "steps/05-close-settings.png",
+   "ui": "ui/05-close-settings.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "Settings",
+     "bounds": {
+      "x1": 1824,
+      "y1": 108,
+      "x2": 1890,
+      "y2": 174
+     },
+     "detail": "44.0 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Setup",
+     "bounds": {
+      "x1": 1731,
+      "y1": 127,
+      "x2": 1793,
+      "y2": 155
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Open Accessibility settings",
+     "bounds": {
+      "x1": 76,
+      "y1": 498,
+      "x2": 1844,
+      "y2": 573
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "label": "portrait",
+   "act": "rotate",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 2703,
+   "total_ms": 4235,
+   "screenshot": "steps/06-portrait.png",
+   "ui": "ui/06-portrait.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "Settings",
+     "bounds": {
+      "x1": 984,
+      "y1": 108,
+      "x2": 1050,
+      "y2": 174
+     },
+     "detail": "44.0 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Setup",
+     "bounds": {
+      "x1": 891,
+      "y1": 127,
+      "x2": 953,
+      "y2": 155
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Open Accessibility settings",
+     "bounds": {
+      "x1": 76,
+      "y1": 631,
+      "x2": 1004,
+      "y2": 706
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    }
+   ]
+  },
+  {
+   "n": 7,
+   "label": "settle-portrait",
+   "act": "wait",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 2702,
+   "total_ms": 4702,
+   "screenshot": "steps/07-settle-portrait.png",
+   "ui": "ui/07-settle-portrait.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "Settings",
+     "bounds": {
+      "x1": 984,
+      "y1": 108,
+      "x2": 1050,
+      "y2": 174
+     },
+     "detail": "44.0 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Setup",
+     "bounds": {
+      "x1": 891,
+      "y1": 127,
+      "x2": 953,
+      "y2": 155
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Open Accessibility settings",
+     "bounds": {
+      "x1": 76,
+      "y1": 631,
+      "x2": 1004,
+      "y2": 706
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    }
+   ]
+  },
+  {
+   "n": 8,
+   "label": "still-home",
+   "act": "assert_text",
+   "ok": false,
+   "detail": "not seen",
+   "settle_ms": 2692,
+   "total_ms": 3864,
+   "screenshot": "steps/08-still-home.png",
+   "ui": "ui/08-still-home.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "Settings",
+     "bounds": {
+      "x1": 984,
+      "y1": 108,
+      "x2": 1050,
+      "y2": 174
+     },
+     "detail": "44.0 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Setup",
+     "bounds": {
+      "x1": 891,
+      "y1": 127,
+      "x2": 953,
+      "y2": 155
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Open Accessibility settings",
+     "bounds": {
+      "x1": 76,
+      "y1": 631,
+      "x2": 1004,
+      "y2": 706
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    }
+   ]
+  }
+ ],
+ "crashes": [],
+ "meminfo_total": "TOTAL    60875    49052     3072        0    46230    41702     4527\n               TOTAL:    60875      TOTAL SWAP (KB):        0",
+ "summary": {
+  "steps": 8,
+  "failed_steps": 1,
+  "slow_steps": 0,
+  "findings": {
+   "minor": 30
+  },
+  "real": 0,
+  "signals": 30,
+  "real_by_kind": {},
+  "signal_by_kind": {
+   "possible_clip": 18,
+   "small_target": 12
+  },
+  "worst": "none",
+  "crash": false
+ }
+}

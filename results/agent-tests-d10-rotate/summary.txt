@@ -1,0 +1,4 @@
+720×1600 إنجليزي دوران الشاشة | Android 10 | rotate
+  minor: 30
+  note: screen size 720x1600 did not stick; the device stayed at Physical size: 1080x1920
+  note: screenshots are 1080x1920, not the requested 720x1600

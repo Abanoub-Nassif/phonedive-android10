@@ -1,0 +1,549 @@
+{
+ "device": {
+  "id": "d04",
+  "label": "1080×2400 عربي خط 200%",
+  "os": "Android 12",
+  "api": 31,
+  "target": "default",
+  "profile": "pixel_2",
+  "size": "1080x2400",
+  "dpi": 480,
+  "locale": "ar-EG",
+  "font_scale": 2,
+  "ram_mb": 2048,
+  "persona": "huge-font"
+ },
+ "persona": {
+  "id": "huge-font",
+  "name_ar": "مستخدم بخط 200%",
+  "name_en": "Very large font (200%)"
+ },
+ "env": {
+  "wm_size": "Physical size: 1080x1920\nOverride size: 1080x2400",
+  "density": "Physical density: 420\nOverride density: 480",
+  "font_scale": "2.0",
+  "locale": "ar-EG",
+  "am_config": "config: mcc310-mnc260-ar-rEG-ldrtl-sw360dp-w360dp-h737dp-normal-long-notround-nowidecg-lowdr-port-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2274x1080-v31",
+  "sdk": "31"
+ },
+ "notes": [],
+ "started_at": "2026-12-29T23:38:55Z",
+ "duration_s": 72,
+ "steps": [
+  {
+   "n": 1,
+   "label": "open-app",
+   "act": "launch",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 4392,
+   "total_ms": 5651,
+   "screenshot": "steps/01-open-app.png",
+   "ui": "ui/01-open-app.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "الإعدادات",
+     "bounds": {
+      "x1": 60,
+      "y1": 198,
+      "x2": 192,
+      "y2": 330
+     },
+     "detail": "44.0 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "فتح إعدادات إمكانية الوصول",
+     "bounds": {
+      "x1": 153,
+      "y1": 1787,
+      "x2": 927,
+      "y2": 2102
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 4.4s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": true
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "label": "home-shown",
+   "act": "assert_text",
+   "ok": true,
+   "detail": "seen",
+   "settle_ms": 4220,
+   "total_ms": 6151,
+   "screenshot": "steps/02-home-shown.png",
+   "ui": "ui/02-home-shown.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "الإعدادات",
+     "bounds": {
+      "x1": 60,
+      "y1": 198,
+      "x2": 192,
+      "y2": 330
+     },
+     "detail": "44.0 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "فتح إعدادات إمكانية الوصول",
+     "bounds": {
+      "x1": 153,
+      "y1": 1787,
+      "x2": 927,
+      "y2": 2102
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 4.2s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": true
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "label": "open-settings",
+   "act": "tap",
+   "ok": true,
+   "detail": "الإعدادات at 126,264",
+   "settle_ms": 4269,
+   "total_ms": 6213,
+   "screenshot": "steps/03-open-settings.png",
+   "ui": "ui/03-open-settings.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "تم",
+     "bounds": {
+      "x1": 60,
+      "y1": 198,
+      "x2": 241,
+      "y2": 330
+     },
+     "detail": "60.3 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "العربية",
+     "bounds": {
+      "x1": 117,
+      "y1": 774,
+      "x2": 540,
+      "y2": 933
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 4.3s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": true
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "label": "scroll-settings",
+   "act": "swipe",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 4324,
+   "total_ms": 4672,
+   "screenshot": "steps/04-scroll-settings.png",
+   "ui": "ui/04-scroll-settings.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "",
+     "bounds": {
+      "x1": 108,
+      "y1": 2186,
+      "x2": 972,
+      "y2": 2274
+     },
+     "detail": "288.0 x 29.3 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 4.3s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": true
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "label": "scroll-settings-more",
+   "act": "swipe",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 4277,
+   "total_ms": 4648,
+   "screenshot": "steps/05-scroll-settings-more.png",
+   "ui": "ui/05-scroll-settings-more.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "",
+     "bounds": {
+      "x1": 108,
+      "y1": 63,
+      "x2": 972,
+      "y2": 84
+     },
+     "detail": "288.0 x 7.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "حفظ",
+     "bounds": {
+      "x1": 108,
+      "y1": 1731,
+      "x2": 349,
+      "y2": 1896
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "تكيّفي",
+     "bounds": {
+      "x1": 681,
+      "y1": 2062,
+      "x2": 963,
+      "y2": 2221
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 4.3s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": true
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "label": "close-settings",
+   "act": "tap",
+   "ok": false,
+   "detail": "not found: ['Done', 'تم']",
+   "settle_ms": 4237,
+   "total_ms": 6179,
+   "screenshot": "steps/06-close-settings.png",
+   "ui": "ui/06-close-settings.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "",
+     "bounds": {
+      "x1": 108,
+      "y1": 63,
+      "x2": 972,
+      "y2": 84
+     },
+     "detail": "288.0 x 7.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "حفظ",
+     "bounds": {
+      "x1": 108,
+      "y1": 1731,
+      "x2": 349,
+      "y2": 1896
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "تكيّفي",
+     "bounds": {
+      "x1": 681,
+      "y1": 2062,
+      "x2": 963,
+      "y2": 2221
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 4.2s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": true
+    }
+   ]
+  },
+  {
+   "n": 7,
+   "label": "focus-command-box",
+   "act": "tap",
+   "ok": true,
+   "detail": "class EditText at 672,1814",
+   "settle_ms": 5272,
+   "total_ms": 7233,
+   "screenshot": "steps/07-focus-command-box.png",
+   "ui": "ui/07-focus-command-box.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "حفظ",
+     "bounds": {
+      "x1": 108,
+      "y1": 1315,
+      "x2": 349,
+      "y2": 1480
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 5.3s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": true
+    }
+   ]
+  },
+  {
+   "n": 8,
+   "label": "type-a-command",
+   "act": "type",
+   "ok": true,
+   "detail": "battery",
+   "settle_ms": 6636,
+   "total_ms": 6832,
+   "screenshot": "steps/08-type-a-command.png",
+   "ui": "ui/08-type-a-command.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "حفظ",
+     "bounds": {
+      "x1": 108,
+      "y1": 1315,
+      "x2": 349,
+      "y2": 1480
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 6.6s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": true
+    }
+   ]
+  },
+  {
+   "n": 9,
+   "label": "press-run",
+   "act": "tap",
+   "ok": false,
+   "detail": "not found: ['Run', 'تشغيل']",
+   "settle_ms": 4238,
+   "total_ms": 6195,
+   "screenshot": "steps/09-press-run.png",
+   "ui": "ui/09-press-run.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "حفظ",
+     "bounds": {
+      "x1": 108,
+      "y1": 1315,
+      "x2": 349,
+      "y2": 1480
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 4.2s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": true
+    }
+   ]
+  },
+  {
+   "n": 10,
+   "label": "any-system-dialog",
+   "act": "allow_dialogs",
+   "ok": true,
+   "detail": "tapped: nothing",
+   "settle_ms": 4235,
+   "total_ms": 6177,
+   "screenshot": "steps/10-any-system-dialog.png",
+   "ui": "ui/10-any-system-dialog.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "حفظ",
+     "bounds": {
+      "x1": 108,
+      "y1": 1315,
+      "x2": 349,
+      "y2": 1480
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 4.2s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": false
+    }
+   ]
+  },
+  {
+   "n": 11,
+   "label": "wait",
+   "act": "wait",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 4239,
+   "total_ms": 7239,
+   "screenshot": "steps/11-wait.png",
+   "ui": "ui/11-wait.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "حفظ",
+     "bounds": {
+      "x1": 108,
+      "y1": 1315,
+      "x2": 349,
+      "y2": 1480
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 4.2s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": false
+    }
+   ]
+  }
+ ],
+ "crashes": [],
+ "meminfo_total": "TOTAL    43556    33148     2396        0   156012    41184    31907     4738\n           TOTAL PSS:    ٤٣٥٥٦            TOTAL RSS:   156012      TOTAL SWAP (KB):        ٠",
+ "summary": {
+  "steps": 11,
+  "failed_steps": 2,
+  "slow_steps": 11,
+  "findings": {
+   "minor": 29
+  },
+  "real": 11,
+  "signals": 18,
+  "real_by_kind": {
+   "slow_screen": 11
+  },
+  "signal_by_kind": {
+   "possible_clip": 12,
+   "small_target": 6
+  },
+  "worst": "minor",
+  "crash": false
+ }
+}

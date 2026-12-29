@@ -1,0 +1,4 @@
+adb devices:
+List of devices attached
+emulator-5554	offline
+

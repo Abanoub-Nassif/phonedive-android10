@@ -1,0 +1,583 @@
+{
+ "device": {
+  "id": "d01",
+  "label": "بيبو 720×1600 عربي",
+  "os": "Android 10",
+  "api": 29,
+  "target": "default",
+  "profile": "pixel_2",
+  "size": "720x1600",
+  "dpi": 240,
+  "locale": "ar-EG",
+  "font_scale": 1.15,
+  "ram_mb": 2048,
+  "persona": "first-run"
+ },
+ "persona": {
+  "id": "first-run",
+  "name_ar": "مستخدم أول مرة",
+  "name_en": "First-time user"
+ },
+ "env": {
+  "wm_size": "Physical size: 1080x1920\nOverride size: 720x1600",
+  "density": "Physical density: 420\nOverride density: 240",
+  "font_scale": "1.15",
+  "locale": "ar-EG",
+  "am_config": "config: mcc310-mnc260-ar-rEG-ldrtl-sw480dp-w480dp-h994dp-large-long-notround-nowidecg-lowdr-port-notnight-hdpi-finger-keysexposed-qwerty-navhidden-nonav-1528x720-v29",
+  "sdk": "29"
+ },
+ "notes": [],
+ "started_at": "2026-12-29T23:38:56Z",
+ "duration_s": 81,
+ "steps": [
+  {
+   "n": 1,
+   "label": "open-app",
+   "act": "launch",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 2857,
+   "total_ms": 4020,
+   "screenshot": "steps/01-open-app.png",
+   "ui": "ui/01-open-app.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "الإعدادات",
+     "bounds": {
+      "x1": 30,
+      "y1": 108,
+      "x2": 96,
+      "y2": 174
+     },
+     "detail": "44.0 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "فتح إعدادات إمكانية الوصول",
+     "bounds": {
+      "x1": 76,
+      "y1": 590,
+      "x2": 644,
+      "y2": 665
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "label": "home-shown",
+   "act": "assert_text",
+   "ok": true,
+   "detail": "seen",
+   "settle_ms": 2706,
+   "total_ms": 3876,
+   "screenshot": "steps/02-home-shown.png",
+   "ui": "ui/02-home-shown.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "الإعدادات",
+     "bounds": {
+      "x1": 30,
+      "y1": 108,
+      "x2": 96,
+      "y2": 174
+     },
+     "detail": "44.0 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "فتح إعدادات إمكانية الوصول",
+     "bounds": {
+      "x1": 76,
+      "y1": 590,
+      "x2": 644,
+      "y2": 665
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "label": "allow-mic-button",
+   "act": "tap",
+   "ok": false,
+   "detail": "not found: ['Allow microphone', 'السماح بالميكروفون']",
+   "settle_ms": 2702,
+   "total_ms": 3883,
+   "screenshot": "steps/03-allow-mic-button.png",
+   "ui": "ui/03-allow-mic-button.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "الإعدادات",
+     "bounds": {
+      "x1": 30,
+      "y1": 108,
+      "x2": 96,
+      "y2": 174
+     },
+     "detail": "44.0 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "فتح إعدادات إمكانية الوصول",
+     "bounds": {
+      "x1": 76,
+      "y1": 590,
+      "x2": 644,
+      "y2": 665
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "label": "mic-system-dialog",
+   "act": "allow_dialogs",
+   "ok": true,
+   "detail": "tapped: nothing",
+   "settle_ms": 2687,
+   "total_ms": 3864,
+   "screenshot": "steps/04-mic-system-dialog.png",
+   "ui": "ui/04-mic-system-dialog.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "الإعدادات",
+     "bounds": {
+      "x1": 30,
+      "y1": 108,
+      "x2": 96,
+      "y2": 174
+     },
+     "detail": "44.0 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "فتح إعدادات إمكانية الوصول",
+     "bounds": {
+      "x1": 76,
+      "y1": 590,
+      "x2": 644,
+      "y2": 665
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "label": "open-a11y-settings",
+   "act": "tap",
+   "ok": true,
+   "detail": "فتح إعدادات إمكانية الوصول at 360,627",
+   "settle_ms": 4117,
+   "total_ms": 5420,
+   "screenshot": "steps/05-open-a11y-settings.png",
+   "ui": "ui/05-open-a11y-settings.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "",
+     "bounds": {
+      "x1": 0,
+      "y1": 1478,
+      "x2": 720,
+      "y2": 1528
+     },
+     "detail": "480.0 x 33.3 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "low_contrast",
+     "severity": "minor",
+     "text": "إيقاف",
+     "bounds": {
+      "x1": 24,
+      "y1": 929,
+      "x2": 96,
+      "y2": 970
+     },
+     "detail": "contrast 2.5:1 (min 3:1 for large text)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "low_contrast",
+     "severity": "minor",
+     "text": "إيقاف",
+     "bounds": {
+      "x1": 24,
+      "y1": 1500,
+      "x2": 96,
+      "y2": 1528
+     },
+     "detail": "contrast 1.9:1 (min 3:1 for large text)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 4.1s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": true
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "label": "turn-on-phone-control",
+   "act": "accessibility",
+   "ok": true,
+   "detail": "enabled through the Settings app",
+   "settle_ms": 3005,
+   "total_ms": 14949,
+   "screenshot": "steps/06-turn-on-phone-control.png",
+   "ui": "ui/06-turn-on-phone-control.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "الإعدادات",
+     "bounds": {
+      "x1": 30,
+      "y1": 108,
+      "x2": 96,
+      "y2": 174
+     },
+     "detail": "44.0 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "low_contrast",
+     "severity": "minor",
+     "text": "إعداد PhoneDive",
+     "bounds": {
+      "x1": 54,
+      "y1": 314,
+      "x2": 552,
+      "y2": 358
+     },
+     "detail": "contrast 1.1:1 (min 3:1 for large text)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "low_contrast",
+     "severity": "minor",
+     "text": "الخطوة ١ من ٣",
+     "bounds": {
+      "x1": 54,
+      "y1": 361,
+      "x2": 552,
+      "y2": 390
+     },
+     "detail": "contrast 1.1:1 (min 3:1 for large text)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "low_contrast",
+     "severity": "minor",
+     "text": "○  السماح بالميكروفون",
+     "bounds": {
+      "x1": 54,
+      "y1": 1287,
+      "x2": 666,
+      "y2": 1338
+     },
+     "detail": "contrast 1.1:1 (min 3:1 for large text)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 3.0s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": true
+    }
+   ]
+  },
+  {
+   "n": 7,
+   "label": "back-to-app",
+   "act": "back",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 3046,
+   "total_ms": 3210,
+   "screenshot": "steps/07-back-to-app.png",
+   "ui": "ui/07-back-to-app.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 3.0s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": true
+    }
+   ]
+  },
+  {
+   "n": 8,
+   "label": "let-app-resume",
+   "act": "wait",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 2714,
+   "total_ms": 4714,
+   "screenshot": "steps/08-let-app-resume.png",
+   "ui": "ui/08-let-app-resume.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": []
+  },
+  {
+   "n": 9,
+   "label": "focus-command-box",
+   "act": "tap",
+   "ok": false,
+   "detail": "no node of class EditText",
+   "settle_ms": 2719,
+   "total_ms": 3894,
+   "screenshot": "steps/09-focus-command-box.png",
+   "ui": "ui/09-focus-command-box.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": []
+  },
+  {
+   "n": 10,
+   "label": "type-a-command",
+   "act": "type",
+   "ok": true,
+   "detail": "battery",
+   "settle_ms": 2738,
+   "total_ms": 2866,
+   "screenshot": "steps/10-type-a-command.png",
+   "ui": "ui/10-type-a-command.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": []
+  },
+  {
+   "n": 11,
+   "label": "press-run",
+   "act": "tap",
+   "ok": false,
+   "detail": "not found: ['Run', 'تشغيل']",
+   "settle_ms": 2700,
+   "total_ms": 3876,
+   "screenshot": "steps/11-press-run.png",
+   "ui": "ui/11-press-run.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": []
+  },
+  {
+   "n": 12,
+   "label": "screen-share-dialog",
+   "act": "allow_dialogs",
+   "ok": true,
+   "detail": "tapped: nothing",
+   "settle_ms": 2696,
+   "total_ms": 3876,
+   "screenshot": "steps/12-screen-share-dialog.png",
+   "ui": "ui/12-screen-share-dialog.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": []
+  },
+  {
+   "n": 13,
+   "label": "wait-for-answer",
+   "act": "wait",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 2700,
+   "total_ms": 6700,
+   "screenshot": "steps/13-wait-for-answer.png",
+   "ui": "ui/13-wait-for-answer.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": []
+  },
+  {
+   "n": 14,
+   "label": "answer-or-session-visible",
+   "act": "assert_text",
+   "ok": false,
+   "detail": "not seen",
+   "settle_ms": 2692,
+   "total_ms": 3876,
+   "screenshot": "steps/14-answer-or-session-visible.png",
+   "ui": "ui/14-answer-or-session-visible.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": []
+  },
+  {
+   "n": 15,
+   "label": "leave-app",
+   "act": "home",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 3106,
+   "total_ms": 3327,
+   "screenshot": "steps/15-leave-app.png",
+   "ui": "ui/15-leave-app.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "قائمة التطبيقات",
+     "bounds": {
+      "x1": 342,
+      "y1": 1227,
+      "x2": 378,
+      "y2": 1263
+     },
+     "detail": "24.0 x 24.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "",
+     "bounds": {
+      "x1": 34,
+      "y1": 133,
+      "x2": 607,
+      "y2": 198
+     },
+     "detail": "382.0 x 43.3 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 3.1s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": false
+    }
+   ]
+  },
+  {
+   "n": 16,
+   "label": "come-back",
+   "act": "relaunch",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 2882,
+   "total_ms": 5107,
+   "screenshot": "steps/16-come-back.png",
+   "ui": "ui/16-come-back.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "الإعدادات",
+     "bounds": {
+      "x1": 30,
+      "y1": 108,
+      "x2": 96,
+      "y2": 174
+     },
+     "detail": "44.0 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "فتح إعدادات إمكانية الوصول",
+     "bounds": {
+      "x1": 76,
+      "y1": 590,
+      "x2": 644,
+      "y2": 665
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    }
+   ]
+  }
+ ],
+ "crashes": [],
+ "meminfo_total": "TOTAL    35426    24844     2884        0    34275    26268     8006\n               TOTAL:    ٣٥٤٢٦      TOTAL SWAP (KB):        ٠",
+ "summary": {
+  "steps": 16,
+  "failed_steps": 4,
+  "slow_steps": 4,
+  "findings": {
+   "minor": 23
+  },
+  "real": 4,
+  "signals": 19,
+  "real_by_kind": {
+   "slow_screen": 4
+  },
+  "signal_by_kind": {
+   "low_contrast": 5,
+   "possible_clip": 5,
+   "small_target": 9
+  },
+  "worst": "minor",
+  "crash": false
+ }
+}

@@ -1,0 +1,375 @@
+{
+ "device": {
+  "id": "d03",
+  "label": "1080×1920 إنجليزي",
+  "os": "Android 11",
+  "api": 30,
+  "target": "default",
+  "profile": "pixel_2",
+  "size": "1080x1920",
+  "dpi": 480,
+  "locale": "en-US",
+  "font_scale": 1.15,
+  "ram_mb": 2048,
+  "persona": "finder"
+ },
+ "persona": {
+  "id": "finder",
+  "name_ar": "مستخدم بيدور على حاجة",
+  "name_en": "User with a request"
+ },
+ "env": {
+  "wm_size": "Physical size: 1080x1920",
+  "density": "Physical density: 420\nOverride density: 480",
+  "font_scale": "1.15",
+  "locale": "en-US",
+  "am_config": "config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w360dp-h568dp-normal-notlong-notround-nowidecg-lowdr-port-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-1776x1080-v30",
+  "sdk": "30"
+ },
+ "notes": [],
+ "started_at": "2026-12-29T23:39:04Z",
+ "duration_s": 77,
+ "steps": [
+  {
+   "n": 1,
+   "label": "open-app",
+   "act": "launch",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 3532,
+   "total_ms": 4634,
+   "screenshot": "steps/01-open-app.png",
+   "ui": "ui/01-open-app.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "Settings",
+     "bounds": {
+      "x1": 888,
+      "y1": 108,
+      "x2": 1020,
+      "y2": 240
+     },
+     "detail": "44.0 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Open Accessibility settings",
+     "bounds": {
+      "x1": 153,
+      "y1": 1004,
+      "x2": 927,
+      "y2": 1154
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 3.5s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": true
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "label": "turn-on-phone-control",
+   "act": "accessibility",
+   "ok": true,
+   "detail": "enabled through the Settings app",
+   "settle_ms": 3466,
+   "total_ms": 17772,
+   "screenshot": "steps/02-turn-on-phone-control.png",
+   "ui": "ui/02-turn-on-phone-control.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 3.5s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": true
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "label": "back-to-app",
+   "act": "back",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 3487,
+   "total_ms": 4059,
+   "screenshot": "steps/03-back-to-app.png",
+   "ui": "ui/03-back-to-app.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 3.5s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": true
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "label": "let-app-resume",
+   "act": "wait",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 3476,
+   "total_ms": 5477,
+   "screenshot": "steps/04-let-app-resume.png",
+   "ui": "ui/04-let-app-resume.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 3.5s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": false
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "label": "focus-command-box",
+   "act": "tap",
+   "ok": false,
+   "detail": "no node of class EditText",
+   "settle_ms": 3451,
+   "total_ms": 5003,
+   "screenshot": "steps/05-focus-command-box.png",
+   "ui": "ui/05-focus-command-box.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 3.5s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": true
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "label": "type-request",
+   "act": "type",
+   "ok": true,
+   "detail": "open settings",
+   "settle_ms": 3544,
+   "total_ms": 4293,
+   "screenshot": "steps/06-type-request.png",
+   "ui": "ui/06-type-request.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 3.5s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": false
+    }
+   ]
+  },
+  {
+   "n": 7,
+   "label": "press-run",
+   "act": "tap",
+   "ok": false,
+   "detail": "not found: ['Run', 'تشغيل']",
+   "settle_ms": 3453,
+   "total_ms": 5011,
+   "screenshot": "steps/07-press-run.png",
+   "ui": "ui/07-press-run.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 3.5s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": true
+    }
+   ]
+  },
+  {
+   "n": 8,
+   "label": "screen-share-dialog",
+   "act": "allow_dialogs",
+   "ok": true,
+   "detail": "tapped: nothing",
+   "settle_ms": 3471,
+   "total_ms": 5016,
+   "screenshot": "steps/08-screen-share-dialog.png",
+   "ui": "ui/08-screen-share-dialog.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 3.5s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": false
+    }
+   ]
+  },
+  {
+   "n": 9,
+   "label": "wait-for-action",
+   "act": "wait",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 3460,
+   "total_ms": 8460,
+   "screenshot": "steps/09-wait-for-action.png",
+   "ui": "ui/09-wait-for-action.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 3.5s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": false
+    }
+   ]
+  },
+  {
+   "n": 10,
+   "label": "something-happened",
+   "act": "assert_text",
+   "ok": true,
+   "detail": "seen",
+   "settle_ms": 3473,
+   "total_ms": 5025,
+   "screenshot": "steps/10-something-happened.png",
+   "ui": "ui/10-something-happened.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 3.5s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": false
+    }
+   ]
+  },
+  {
+   "n": 11,
+   "label": "come-back",
+   "act": "back",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 3464,
+   "total_ms": 4062,
+   "screenshot": "steps/11-come-back.png",
+   "ui": "ui/11-come-back.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 3.5s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": false
+    }
+   ]
+  },
+  {
+   "n": 12,
+   "label": "reopen-app",
+   "act": "relaunch",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 3579,
+   "total_ms": 5574,
+   "screenshot": "steps/12-reopen-app.png",
+   "ui": "ui/12-reopen-app.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "Settings",
+     "bounds": {
+      "x1": 888,
+      "y1": 108,
+      "x2": 1020,
+      "y2": 240
+     },
+     "detail": "44.0 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "Open Accessibility settings",
+     "bounds": {
+      "x1": 153,
+      "y1": 1004,
+      "x2": 927,
+      "y2": 1154
+     },
+     "detail": "glyphs reach the right edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 3.6s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": false
+    }
+   ]
+  }
+ ],
+ "crashes": [],
+ "meminfo_total": "TOTAL    35194    25300     2892        0    35194    33914    26080     4138\n           TOTAL PSS:    35194            TOTAL RSS:   158732      TOTAL SWAP (KB):        0",
+ "summary": {
+  "steps": 12,
+  "failed_steps": 2,
+  "slow_steps": 12,
+  "findings": {
+   "minor": 16
+  },
+  "real": 12,
+  "signals": 4,
+  "real_by_kind": {
+   "slow_screen": 12
+  },
+  "signal_by_kind": {
+   "possible_clip": 2,
+   "small_target": 2
+  },
+  "worst": "minor",
+  "crash": false
+ }
+}

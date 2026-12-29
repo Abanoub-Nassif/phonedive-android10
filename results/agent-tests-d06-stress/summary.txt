@@ -1,0 +1,3 @@
+1080×2340 إنجليزي بيكسر الحاجات | Android 13 | stress
+  minor: 40
+  major: 2

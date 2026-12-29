@@ -1,0 +1,1311 @@
+{
+ "device": {
+  "id": "d07",
+  "label": "1440×3120 عربي إعدادات",
+  "os": "Android 14",
+  "api": 34,
+  "target": "default",
+  "profile": "pixel_2",
+  "size": "1440x3120",
+  "dpi": 560,
+  "locale": "ar-EG",
+  "font_scale": 1.15,
+  "ram_mb": 2048,
+  "persona": "settings"
+ },
+ "persona": {
+  "id": "settings",
+  "name_ar": "مستخدم بيغيّر في الإعدادات",
+  "name_en": "Settings changer"
+ },
+ "env": {
+  "wm_size": "Physical size: 1080x1920\nOverride size: 1440x3120",
+  "density": "Physical density: 420\nOverride density: 560",
+  "font_scale": "1.15",
+  "locale": "ar-EG",
+  "am_config": "config: mcc310-mnc260-ar-rEG-ldrtl-sw411dp-w411dp-h819dp-normal-long-notround-nowidecg-lowdr-port-notnight-560dpi-finger-keysexposed-qwerty-navhidden-nonav-2952x1440-v34",
+  "sdk": "34"
+ },
+ "notes": [],
+ "started_at": "2026-12-29T23:38:46Z",
+ "duration_s": 68,
+ "steps": [
+  {
+   "n": 1,
+   "label": "open-app",
+   "act": "launch",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 5032,
+   "total_ms": 6825,
+   "screenshot": "steps/01-open-app.png",
+   "ui": "ui/01-open-app.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "الإعدادات",
+     "bounds": {
+      "x1": 70,
+      "y1": 126,
+      "x2": 224,
+      "y2": 280
+     },
+     "detail": "44.0 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "فتح إعدادات إمكانية الوصول",
+     "bounds": {
+      "x1": 178,
+      "y1": 1141,
+      "x2": 1262,
+      "y2": 1316
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 5.0s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": true
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "label": "open-settings",
+   "act": "tap",
+   "ok": true,
+   "detail": "الإعدادات at 147,203",
+   "settle_ms": 4605,
+   "total_ms": 6660,
+   "screenshot": "steps/02-open-settings.png",
+   "ui": "ui/02-open-settings.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "تم",
+     "bounds": {
+      "x1": 70,
+      "y1": 126,
+      "x2": 246,
+      "y2": 280
+     },
+     "detail": "50.3 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "English",
+     "bounds": {
+      "x1": 720,
+      "y1": 579,
+      "x2": 1304,
+      "y2": 712
+     },
+     "detail": "166.9 x 38.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "العربية",
+     "bounds": {
+      "x1": 136,
+      "y1": 579,
+      "x2": 720,
+      "y2": 712
+     },
+     "detail": "166.9 x 38.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "",
+     "bounds": {
+      "x1": 126,
+      "y1": 1069,
+      "x2": 1314,
+      "y2": 1224
+     },
+     "detail": "339.4 x 44.3 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "مفتاح DeepSeek (sk-…)",
+     "bounds": {
+      "x1": 358,
+      "y1": 2491,
+      "x2": 1314,
+      "y2": 2639
+     },
+     "detail": "273.1 x 42.3 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "حفظ",
+     "bounds": {
+      "x1": 126,
+      "y1": 2494,
+      "x2": 330,
+      "y2": 2635
+     },
+     "detail": "58.3 x 40.3 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "تكيّفي",
+     "bounds": {
+      "x1": 915,
+      "y1": 2776,
+      "x2": 1304,
+      "y2": 2909
+     },
+     "detail": "111.1 x 38.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "إيقاف",
+     "bounds": {
+      "x1": 526,
+      "y1": 2776,
+      "x2": 915,
+      "y2": 2909
+     },
+     "detail": "111.1 x 38.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "منخفض دائماً",
+     "bounds": {
+      "x1": 136,
+      "y1": 2776,
+      "x2": 526,
+      "y2": 2909
+     },
+     "detail": "111.4 x 38.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "العربية",
+     "bounds": {
+      "x1": 136,
+      "y1": 579,
+      "x2": 720,
+      "y2": 712
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "حفظ",
+     "bounds": {
+      "x1": 126,
+      "y1": 2494,
+      "x2": 330,
+      "y2": 2635
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "تكيّفي",
+     "bounds": {
+      "x1": 915,
+      "y1": 2776,
+      "x2": 1304,
+      "y2": 2909
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 4.6s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": true
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "label": "scroll-1",
+   "act": "swipe",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 4565,
+   "total_ms": 4941,
+   "screenshot": "steps/03-scroll-1.png",
+   "ui": "ui/03-scroll-1.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "",
+     "bounds": {
+      "x1": 126,
+      "y1": 146,
+      "x2": 1314,
+      "y2": 301
+     },
+     "detail": "339.4 x 44.3 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "مفتاح DeepSeek (sk-…)",
+     "bounds": {
+      "x1": 358,
+      "y1": 1568,
+      "x2": 1314,
+      "y2": 1716
+     },
+     "detail": "273.1 x 42.3 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "حفظ",
+     "bounds": {
+      "x1": 126,
+      "y1": 1571,
+      "x2": 330,
+      "y2": 1712
+     },
+     "detail": "58.3 x 40.3 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "تكيّفي",
+     "bounds": {
+      "x1": 915,
+      "y1": 1853,
+      "x2": 1304,
+      "y2": 1986
+     },
+     "detail": "111.1 x 38.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "إيقاف",
+     "bounds": {
+      "x1": 526,
+      "y1": 1853,
+      "x2": 915,
+      "y2": 1986
+     },
+     "detail": "111.1 x 38.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "منخفض دائماً",
+     "bounds": {
+      "x1": 136,
+      "y1": 1853,
+      "x2": 526,
+      "y2": 1986
+     },
+     "detail": "111.4 x 38.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "",
+     "bounds": {
+      "x1": 126,
+      "y1": 2317,
+      "x2": 1314,
+      "y2": 2471
+     },
+     "detail": "339.4 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "حفظ",
+     "bounds": {
+      "x1": 126,
+      "y1": 1571,
+      "x2": 330,
+      "y2": 1712
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "تكيّفي",
+     "bounds": {
+      "x1": 915,
+      "y1": 1853,
+      "x2": 1304,
+      "y2": 1986
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 4.6s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": false
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "label": "scroll-2",
+   "act": "swipe",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 4591,
+   "total_ms": 4996,
+   "screenshot": "steps/04-scroll-2.png",
+   "ui": "ui/04-scroll-2.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "",
+     "bounds": {
+      "x1": 126,
+      "y1": 84,
+      "x2": 1314,
+      "y2": 207
+     },
+     "detail": "339.4 x 35.1 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "",
+     "bounds": {
+      "x1": 126,
+      "y1": 221,
+      "x2": 1314,
+      "y2": 376
+     },
+     "detail": "339.4 x 44.3 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "مفتاح DeepSeek (sk-…)",
+     "bounds": {
+      "x1": 358,
+      "y1": 460,
+      "x2": 1314,
+      "y2": 608
+     },
+     "detail": "273.1 x 42.3 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "حفظ",
+     "bounds": {
+      "x1": 126,
+      "y1": 463,
+      "x2": 330,
+      "y2": 604
+     },
+     "detail": "58.3 x 40.3 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "تكيّفي",
+     "bounds": {
+      "x1": 915,
+      "y1": 745,
+      "x2": 1304,
+      "y2": 878
+     },
+     "detail": "111.1 x 38.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "إيقاف",
+     "bounds": {
+      "x1": 526,
+      "y1": 745,
+      "x2": 915,
+      "y2": 878
+     },
+     "detail": "111.1 x 38.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "منخفض دائماً",
+     "bounds": {
+      "x1": 136,
+      "y1": 745,
+      "x2": 526,
+      "y2": 878
+     },
+     "detail": "111.4 x 38.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "",
+     "bounds": {
+      "x1": 126,
+      "y1": 1209,
+      "x2": 1314,
+      "y2": 1363
+     },
+     "detail": "339.4 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "ذكي",
+     "bounds": {
+      "x1": 1012,
+      "y1": 1884,
+      "x2": 1304,
+      "y2": 2017
+     },
+     "detail": "83.4 x 38.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "Hey Jarvis",
+     "bounds": {
+      "x1": 720,
+      "y1": 1884,
+      "x2": 1012,
+      "y2": 2017
+     },
+     "detail": "83.4 x 38.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "مباشر",
+     "bounds": {
+      "x1": 428,
+      "y1": 1884,
+      "x2": 720,
+      "y2": 2017
+     },
+     "detail": "83.4 x 38.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "كتابة",
+     "bounds": {
+      "x1": 136,
+      "y1": 1884,
+      "x2": 428,
+      "y2": 2017
+     },
+     "detail": "83.4 x 38.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "توجيه",
+     "bounds": {
+      "x1": 720,
+      "y1": 2265,
+      "x2": 1304,
+      "y2": 2398
+     },
+     "detail": "166.9 x 38.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "انتظار الدور",
+     "bounds": {
+      "x1": 136,
+      "y1": 2265,
+      "x2": 720,
+      "y2": 2398
+     },
+     "detail": "166.9 x 38.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "حفظ",
+     "bounds": {
+      "x1": 126,
+      "y1": 463,
+      "x2": 330,
+      "y2": 604
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "تكيّفي",
+     "bounds": {
+      "x1": 915,
+      "y1": 745,
+      "x2": 1304,
+      "y2": 878
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "مباشر",
+     "bounds": {
+      "x1": 428,
+      "y1": 1884,
+      "x2": 720,
+      "y2": 2017
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "توجيه",
+     "bounds": {
+      "x1": 720,
+      "y1": 2265,
+      "x2": 1304,
+      "y2": 2398
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 4.6s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": false
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "label": "scroll-back",
+   "act": "swipe",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 4590,
+   "total_ms": 5070,
+   "screenshot": "steps/05-scroll-back.png",
+   "ui": "ui/05-scroll-back.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "",
+     "bounds": {
+      "x1": 126,
+      "y1": 223,
+      "x2": 1314,
+      "y2": 378
+     },
+     "detail": "339.4 x 44.3 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "مفتاح DeepSeek (sk-…)",
+     "bounds": {
+      "x1": 358,
+      "y1": 1645,
+      "x2": 1314,
+      "y2": 1793
+     },
+     "detail": "273.1 x 42.3 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "حفظ",
+     "bounds": {
+      "x1": 126,
+      "y1": 1648,
+      "x2": 330,
+      "y2": 1789
+     },
+     "detail": "58.3 x 40.3 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "تكيّفي",
+     "bounds": {
+      "x1": 915,
+      "y1": 1930,
+      "x2": 1304,
+      "y2": 2063
+     },
+     "detail": "111.1 x 38.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "إيقاف",
+     "bounds": {
+      "x1": 526,
+      "y1": 1930,
+      "x2": 915,
+      "y2": 2063
+     },
+     "detail": "111.1 x 38.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "منخفض دائماً",
+     "bounds": {
+      "x1": 136,
+      "y1": 1930,
+      "x2": 526,
+      "y2": 2063
+     },
+     "detail": "111.4 x 38.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "",
+     "bounds": {
+      "x1": 126,
+      "y1": 2394,
+      "x2": 1314,
+      "y2": 2548
+     },
+     "detail": "339.4 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "حفظ",
+     "bounds": {
+      "x1": 126,
+      "y1": 1648,
+      "x2": 330,
+      "y2": 1789
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "تكيّفي",
+     "bounds": {
+      "x1": 915,
+      "y1": 1930,
+      "x2": 1304,
+      "y2": 2063
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 4.6s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": false
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "label": "tap-visible-control",
+   "act": "tap",
+   "ok": false,
+   "detail": "not found: ['App language', 'لغة التطبيق', 'Arabic', 'العربية', 'English', 'الإنجليزية', 'Type Only', 'الكتابة فقط']",
+   "settle_ms": 4411,
+   "total_ms": 6466,
+   "screenshot": "steps/06-tap-visible-control.png",
+   "ui": "ui/06-tap-visible-control.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "",
+     "bounds": {
+      "x1": 126,
+      "y1": 223,
+      "x2": 1314,
+      "y2": 378
+     },
+     "detail": "339.4 x 44.3 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "مفتاح DeepSeek (sk-…)",
+     "bounds": {
+      "x1": 358,
+      "y1": 1645,
+      "x2": 1314,
+      "y2": 1793
+     },
+     "detail": "273.1 x 42.3 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "حفظ",
+     "bounds": {
+      "x1": 126,
+      "y1": 1648,
+      "x2": 330,
+      "y2": 1789
+     },
+     "detail": "58.3 x 40.3 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "تكيّفي",
+     "bounds": {
+      "x1": 915,
+      "y1": 1930,
+      "x2": 1304,
+      "y2": 2063
+     },
+     "detail": "111.1 x 38.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "إيقاف",
+     "bounds": {
+      "x1": 526,
+      "y1": 1930,
+      "x2": 915,
+      "y2": 2063
+     },
+     "detail": "111.1 x 38.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "منخفض دائماً",
+     "bounds": {
+      "x1": 136,
+      "y1": 1930,
+      "x2": 526,
+      "y2": 2063
+     },
+     "detail": "111.4 x 38.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "",
+     "bounds": {
+      "x1": 126,
+      "y1": 2394,
+      "x2": 1314,
+      "y2": 2548
+     },
+     "detail": "339.4 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "حفظ",
+     "bounds": {
+      "x1": 126,
+      "y1": 1648,
+      "x2": 330,
+      "y2": 1789
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "تكيّفي",
+     "bounds": {
+      "x1": 915,
+      "y1": 1930,
+      "x2": 1304,
+      "y2": 2063
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 4.4s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": false
+    }
+   ]
+  },
+  {
+   "n": 7,
+   "label": "let-it-settle",
+   "act": "wait",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 4433,
+   "total_ms": 6433,
+   "screenshot": "steps/07-let-it-settle.png",
+   "ui": "ui/07-let-it-settle.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "",
+     "bounds": {
+      "x1": 126,
+      "y1": 223,
+      "x2": 1314,
+      "y2": 378
+     },
+     "detail": "339.4 x 44.3 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "مفتاح DeepSeek (sk-…)",
+     "bounds": {
+      "x1": 358,
+      "y1": 1645,
+      "x2": 1314,
+      "y2": 1793
+     },
+     "detail": "273.1 x 42.3 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "حفظ",
+     "bounds": {
+      "x1": 126,
+      "y1": 1648,
+      "x2": 330,
+      "y2": 1789
+     },
+     "detail": "58.3 x 40.3 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "تكيّفي",
+     "bounds": {
+      "x1": 915,
+      "y1": 1930,
+      "x2": 1304,
+      "y2": 2063
+     },
+     "detail": "111.1 x 38.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "إيقاف",
+     "bounds": {
+      "x1": 526,
+      "y1": 1930,
+      "x2": 915,
+      "y2": 2063
+     },
+     "detail": "111.1 x 38.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "منخفض دائماً",
+     "bounds": {
+      "x1": 136,
+      "y1": 1930,
+      "x2": 526,
+      "y2": 2063
+     },
+     "detail": "111.4 x 38.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "",
+     "bounds": {
+      "x1": 126,
+      "y1": 2394,
+      "x2": 1314,
+      "y2": 2548
+     },
+     "detail": "339.4 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "حفظ",
+     "bounds": {
+      "x1": 126,
+      "y1": 1648,
+      "x2": 330,
+      "y2": 1789
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "تكيّفي",
+     "bounds": {
+      "x1": 915,
+      "y1": 1930,
+      "x2": 1304,
+      "y2": 2063
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 4.4s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": false
+    }
+   ]
+  },
+  {
+   "n": 8,
+   "label": "leave-screen",
+   "act": "back",
+   "ok": true,
+   "detail": "",
+   "settle_ms": 4633,
+   "total_ms": 4663,
+   "screenshot": "steps/08-leave-screen.png",
+   "ui": "ui/08-leave-screen.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "الإعدادات",
+     "bounds": {
+      "x1": 70,
+      "y1": 126,
+      "x2": 224,
+      "y2": 280
+     },
+     "detail": "44.0 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "فتح إعدادات إمكانية الوصول",
+     "bounds": {
+      "x1": 178,
+      "y1": 1141,
+      "x2": 1262,
+      "y2": 1316
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 4.6s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": false
+    }
+   ]
+  },
+  {
+   "n": 9,
+   "label": "close-settings",
+   "act": "tap",
+   "ok": false,
+   "detail": "not found: ['Done', 'تم']",
+   "settle_ms": 4382,
+   "total_ms": 6398,
+   "screenshot": "steps/09-close-settings.png",
+   "ui": "ui/09-close-settings.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "الإعدادات",
+     "bounds": {
+      "x1": 70,
+      "y1": 126,
+      "x2": 224,
+      "y2": 280
+     },
+     "detail": "44.0 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "فتح إعدادات إمكانية الوصول",
+     "bounds": {
+      "x1": 178,
+      "y1": 1141,
+      "x2": 1262,
+      "y2": 1316
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": true
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 4.4s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": true
+    }
+   ]
+  },
+  {
+   "n": 10,
+   "label": "home-again",
+   "act": "assert_text",
+   "ok": false,
+   "detail": "not seen",
+   "settle_ms": 4395,
+   "total_ms": 6412,
+   "screenshot": "steps/10-home-again.png",
+   "ui": "ui/10-home-again.xml",
+   "screenshot_ok": true,
+   "screenshot_error": "",
+   "findings": [
+    {
+     "kind": "small_target",
+     "severity": "minor",
+     "text": "الإعدادات",
+     "bounds": {
+      "x1": 70,
+      "y1": 126,
+      "x2": 224,
+      "y2": 280
+     },
+     "detail": "44.0 x 44.0 dp (min 48dp)",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "possible_clip",
+     "severity": "minor",
+     "text": "فتح إعدادات إمكانية الوصول",
+     "bounds": {
+      "x1": 178,
+      "y1": 1141,
+      "x2": 1262,
+      "y2": 1316
+     },
+     "detail": "glyphs reach the left edge of the node",
+     "class": "signal",
+     "priority_screen": false
+    },
+    {
+     "kind": "slow_screen",
+     "severity": "minor",
+     "detail": "screen took 4.4s to settle (over 3s)",
+     "class": "real",
+     "priority_screen": false
+    }
+   ]
+  }
+ ],
+ "crashes": [],
+ "meminfo_total": "TOTAL    45199    35732     2672        0   167520    44343    35051     5358\n           TOTAL PSS:    ٤٥١٩٩            TOTAL RSS:   167520      TOTAL SWAP (KB):        ٠",
+ "summary": {
+  "steps": 10,
+  "failed_steps": 3,
+  "slow_steps": 10,
+  "findings": {
+   "minor": 84
+  },
+  "real": 10,
+  "signals": 74,
+  "real_by_kind": {
+   "slow_screen": 10
+  },
+  "signal_by_kind": {
+   "possible_clip": 19,
+   "small_target": 55
+  },
+  "worst": "minor",
+  "crash": false
+ }
+}

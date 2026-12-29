@@ -1,0 +1,2 @@
+تابلت 800×1280 عربي | Android 12L | tablet
+  minor: 117
