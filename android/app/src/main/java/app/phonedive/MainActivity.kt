@@ -631,23 +631,18 @@ class MainActivity : Activity() {
             addView(pageScroll, LinearLayout.LayoutParams(-1, 0, 1f))
             addView(dock, LinearLayout.LayoutParams(-1, -2))
         }
+        // WindowInsetsCompat answers the same question on every version, so the hand-written
+        // pre-API-30 branch is gone.
+        // The page padding is set once here, not on every inset change.
+        root.setPadding(dp(20f), dp(12f), dp(20f), dp(16f))
         frame.setOnApplyWindowInsetsListener { v, insets ->
-            var top = 0
-            var bottom = 0
-            var keyboard = 0
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
-                top = bars.top
-                bottom = bars.bottom
-                keyboard = insets.getInsets(WindowInsets.Type.ime()).bottom
-            } else {
-                @Suppress("DEPRECATION")
-                top = insets.systemWindowInsetTop
-                @Suppress("DEPRECATION")
-                bottom = insets.systemWindowInsetBottom
-            }
-            root.setPadding(dp(20f), dp(12f), dp(20f), dp(16f))
-            v.setPadding(0, top, 0, maxOf(bottom, keyboard))
+            val compat = androidx.core.view.WindowInsetsCompat.toWindowInsetsCompat(insets, v)
+            val bars = compat.getInsets(
+                androidx.core.view.WindowInsetsCompat.Type.systemBars() or
+                    androidx.core.view.WindowInsetsCompat.Type.displayCutout()
+            )
+            val keyboard = compat.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom
+            v.setPadding(0, bars.top, 0, maxOf(bars.bottom, keyboard))
             insets
         }
         setContentView(frame)
@@ -938,22 +933,25 @@ class MainActivity : Activity() {
     }
 
     private fun refresh() {
-        val access = AgentService.instance != null
+        // The service is looked up once and setup is worked out once: both used to be repeated per call.
+        val svc = AgentService.instance
+        val access = svc != null
         val mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-        val on = AgentService.instance?.sessionOn == true
+        val on = svc?.sessionOn == true
+        val needsSetup = setupRequired(access, mic)
 
         (statusDot.background as GradientDrawable).setColor(when {
             on -> accentGreen
-            !setupRequired(access, mic) -> accentBlue
+            !needsSetup -> accentBlue
             else -> accentRed
         })
         statusBadge.text = getString(when {
             on -> R.string.status_active
-            !setupRequired(access, mic) -> R.string.status_ready
+            !needsSetup -> R.string.status_ready
             else -> R.string.status_setup
         })
         // "Ready" is already the headline, so the pill shows only the other states.
-        statusPill.visibility = if (on || setupRequired(access, mic)) View.VISIBLE else View.GONE
+        statusPill.visibility = if (on || needsSetup) View.VISIBLE else View.GONE
 
         heroCloud.live = on
         heroCloud.alert = AgentService.lastFault != null
@@ -2667,6 +2665,7 @@ class MainActivity : Activity() {
             .setView(container)
             .setNegativeButton(getString(R.string.btn_cancel), null)
             .create()
+        dialog.setOnDismissListener { searchTick.removeCallbacks(applySearch) }
         renderFilterAndList()
         dialog.show()
     }

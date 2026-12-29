@@ -336,7 +336,10 @@ class SpeedCheckActivity : Activity() {
         val shotTimes = mutableListOf<Long>()
         repeat(5) {
             val t0 = SystemClock.uptimeMillis()
-            val obs = svc.screen.tree(forceFresh = true)
+            // Off the main thread, like the typing step: the walk is what is being measured.
+            val obs = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                svc.screen.tree(forceFresh = true)
+            }
             treeTimes += SystemClock.uptimeMillis() - t0
             val t1 = SystemClock.uptimeMillis()
             val img = svc.screen.captureClean(maxDim = 960, quality = 78, somFor = obs)
