@@ -22,7 +22,12 @@ android {
         versionCode = 35
         versionName = "1.3.3"
         // Phones only. The x86 libraries are for emulators and added more than 110 MB.
-        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+        // CI runs the app on x86_64 emulators, so a test build can ask for that ABI alone:
+        //   ./gradlew :app:assembleRelease -PtestAbis=x86_64
+        // Normal builds keep the two arm ABIs below.
+        val testAbis = (project.findProperty("testAbis") as String?)
+            ?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }
+        ndk { abiFilters += (testAbis ?: listOf("arm64-v8a", "armeabi-v7a")) }
         buildConfigField("String", "SEED_GEMINI_KEY", "\"${localStr("phonedive.gemini.key")}\"")
         buildConfigField("String", "SEED_DEEPSEEK_KEY", "\"${localStr("phonedive.deepseek.key")}\"")
     }
