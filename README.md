@@ -1,13 +1,7 @@
 <div align="center">
-  <img src="icon.png" alt="PhoneDive for Android 10 and up" width="128" />
+  <img src="https://raw.githubusercontent.com/tamtom/phonedive/main/docs/assets/phonedive-banner.png" alt="PhoneDive: voice control for Android" width="100%" />
   <h3>Say it or type it. PhoneDive does it on your phone.</h3>
   <p>
-    <a href="https://github.com/Abanoub-Nassif/phonedive-android10/releases/latest"><img src="https://img.shields.io/badge/Android-Download%20APK-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download the APK for Android" /></a>
-    <a href="https://testflight.apple.com/join/A5Wsd5dq"><img src="https://img.shields.io/badge/iPhone-Join%20TestFlight-007AFF?style=for-the-badge&logo=apple&logoColor=white" alt="Join the TestFlight beta for iPhone (original app)" /></a>
-    <a href="https://omartamimi.com/tools/phonedive/?lang=en"><img src="https://img.shields.io/badge/Install%20guide-Step%20by%20step-F59E0B?style=for-the-badge" alt="Read the install guide" /></a>
-  </p>
-  <p>
-    <img src="https://img.shields.io/github/v/release/Abanoub-Nassif/phonedive-android10?style=flat-square&label=Android%20release&color=3DDC84" alt="Latest Android release" />
     <img src="https://img.shields.io/badge/Android-10%20or%20later-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 10 or later" />
     <img src="https://img.shields.io/badge/minSdk-29-3DDC84?style=flat-square" alt="minSdk 29" />
     <img src="https://img.shields.io/badge/ABI-armv7%20%2B%20arm64-3DDC84?style=flat-square" alt="armv7 and arm64" />
@@ -36,7 +30,19 @@
 
 <img src="https://raw.githubusercontent.com/tamtom/phonedive/main/docs/assets/screenshots.webp" alt="Four PhoneDive screens: the home screen, the list of AI options, a tap on the Dark theme switch, and the question before it deletes an alarm" width="100%" />
 
-<p align="center"><sub>The images and the recording above are the original project's. Screenshots of this build will replace them.</sub></p>
+<p align="center">
+  <img src="icon.png" alt="PhoneDive app icon" width="72" />
+  <br />
+  <sub>The images and the recording above are the original project's. Screenshots of this build will replace them.</sub>
+</p>
+
+### Screenshots from this build
+
+| Home | AI providers | Provider settings |
+|---|---|---|
+| <img src="screenshot-home.jpg" width="240" /> | <img src="screenshot-providers.jpg" width="240" /> | <img src="screenshot-settings.jpg" width="240" /> |
+
+<p align="center"><sub>From Abanoub's phone (Infinix HOT 9 Play, Android 10) on version 1.2.x. They will be replaced with screenshots of 1.2.6.</sub></p>
 
 ## Highlights
 
