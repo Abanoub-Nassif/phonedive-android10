@@ -820,19 +820,25 @@ class MainActivity : Activity() {
             if (!granted || data == null) {
                 android.util.Log.w("PhoneDive", "screen sharing not granted (result=$resultCode, data=${data != null})")
                 Toast.makeText(this, R.string.share_cancelled, Toast.LENGTH_LONG).show()
-                // Refusing the share finishes the request too: it must not run inside a later session.
+                // Refusing the share finishes the request: it never runs in a later session. The words
+                // are handed back to him in the command bar instead of being thrown away.
+                val kept = pendingRequest
                 pendingRequest = null
+                if (!kept.isNullOrBlank()) AgentService.instance?.overlay?.showCommandBarWith(kept)
                 updateProjectionStatus()
                 return
             }
             if (svc == null) {
                 prefs.projectionLastError = getString(R.string.projection_no_service)
+                pendingRequest = null
                 updateProjectionStatus()
                 return
             }
             if (svc.sessionOn || request == null) {
                 // Asked from Settings (or a re-grant while running): attach the stream to the live session.
                 svc.attachProjection(data)
+                // The session is live now, so anything waiting is handed over here.
+                deliverPending(svc)
                 updateProjectionStatus()
                 refresh()
                 return

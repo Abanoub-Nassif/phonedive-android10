@@ -483,6 +483,13 @@ class Overlay(private val svc: AgentService) {
 
     fun toggleCommandBar() = main.post { if (commandBar != null) hideCommandBarNow() else showCommandBarNow() }
     fun showCommandBar() = main.post { showCommandBarNow() }
+
+    /** Opens the command bar with a request already in it, for a request that could not run. */
+    fun showCommandBarWith(text: String) = main.post {
+        pendingPrefill = text
+        showCommandBarNow()
+    }
+    @Volatile private var pendingPrefill: String? = null
     fun hideCommandBar() = main.post { hideCommandBarNow() }
 
     private fun hideCommandBarNow() {
@@ -561,6 +568,11 @@ class Overlay(private val svc: AgentService) {
             imeOptions = EditorInfo.IME_ACTION_GO
             setPadding(dp(12f).toInt(), dp(10f).toInt(), dp(12f).toInt(), dp(10f).toInt())
             background = GradientDrawable().apply { setColor(0xFF1E293B.toInt()); cornerRadius = dp(14f) }
+        }
+        pendingPrefill?.let { kept ->
+            pendingPrefill = null
+            input.setText(kept)
+            input.setSelection(kept.length)
         }
         val goBtn = TextView(svc).apply {
             text = uiRes.getString(R.string.btn_run)

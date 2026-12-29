@@ -95,9 +95,9 @@ class AgentService : AccessibilityService(), Voice.Listener {
         userTypingPkg = pkg
     }
 
-    fun noteOwnWrite(text: String) {
+    fun noteOwnWrite(text: String, pkg: String) {
         appWroteText = text
-        appWrotePkg = userTypingPkg
+        appWrotePkg = pkg
         appWroteAt = SystemClock.uptimeMillis()
     }
     @Volatile var ownTouchUntil = 0L

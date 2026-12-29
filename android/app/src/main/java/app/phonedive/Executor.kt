@@ -471,7 +471,7 @@ class Executor(private val svc: AgentService) {
                     conn.performContextMenuAction(android.R.id.selectAll)
                 }
                 conn.commitText(text, 1, null)
-                svc.noteOwnWrite(text)
+                svc.noteOwnWrite(text, node?.packageName?.toString().orEmpty())
                 node?.let {
                     lastWrite = Write(writeKey(it), text, SystemClock.uptimeMillis())
                     val r = Rect().also(it::getBoundsInScreen)
@@ -509,7 +509,7 @@ class Executor(private val svc: AgentService) {
         val args = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, finalText) }
         val ok = node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
         if (ok) {
-            svc.noteOwnWrite(finalText)
+            svc.noteOwnWrite(finalText, node.packageName?.toString().orEmpty())
             lastWrite = Write(writeKey(node), text, SystemClock.uptimeMillis())
             val end = Bundle().apply {
                 putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, caretPos)
@@ -531,7 +531,7 @@ class Executor(private val svc: AgentService) {
             // Never claim success when the paste path cannot work on this Android version.
             if (!clip.ok) return Outcome(false, "the field refused the text (${clip.note})")
             if (node.performAction(AccessibilityNodeInfo.ACTION_PASTE)) {
-                svc.noteOwnWrite(text)
+                svc.noteOwnWrite(text, node.packageName?.toString().orEmpty())
                 lastWrite = Write(writeKey(node), text, SystemClock.uptimeMillis())
                 if (shouldSubmit) {
                     delay(100)
