@@ -535,10 +535,6 @@ def do_action(step, ctx):
     if act == "tap":
         nodes, _ = ui_dump()
         want = step.get("any") or step.get("key")
-        if not want:
-            x, y = step.get("point", (0, 0))
-            adb_shell("input tap %d %d" % (int(x), int(y)))
-            return True, "point %s,%s" % (x, y)
         if step.get("cls"):
             target = None
             for n in nodes:
@@ -549,6 +545,10 @@ def do_action(step, ctx):
                 x, y = tap_node(target)
                 return True, "class %s at %d,%d" % (step["cls"], x, y)
             return False, "no node of class %s" % step["cls"]
+        if not want:
+            x, y = step.get("point", (0, 0))
+            adb_shell("input tap %d %d" % (int(x), int(y)))
+            return True, "point %s,%s" % (x, y)
         target = find_node(nodes, want, exact=step.get("exact", False), clickable_only=step.get("clickable", False))
         if not target:
             return False, "not found: %s" % want
