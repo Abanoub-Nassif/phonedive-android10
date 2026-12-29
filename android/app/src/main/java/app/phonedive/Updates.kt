@@ -25,8 +25,6 @@ object Updates {
     const val APK_URL = "https://github.com/$OWNER/$REPO/releases/latest/download/PhoneDive.apk"
     const val CHECK_EVERY_MS = 12 * 60 * 60_000L
 
-    /** The release certificate. A file signed by anyone else is never offered for install. */
-
     /** The newest release, or null without an answer. */
     suspend fun latest(): UpdateInfo? = withContext(Dispatchers.IO) {
         runCatching {

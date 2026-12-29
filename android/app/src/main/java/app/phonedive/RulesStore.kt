@@ -281,10 +281,6 @@ object Journal {
         "(?i)(باسورد|باسوورد|password|كلمة السر|كلمه السر|كود|otp|رمز|cvv|iban|card number|رقم الكارت)",
     )
 
-    /** Money on its own keeps the line; only its numbers are masked. */
-    private val SENSITIVE = Regex(
-        "(?i)(باسورد|باسوورد|password|كلمة السر|كلمه السر|كود|otp|رمز|فلوس|تحويل|ادفع|pay|card|cvv|iban)",
-    )
 }
 
 /**

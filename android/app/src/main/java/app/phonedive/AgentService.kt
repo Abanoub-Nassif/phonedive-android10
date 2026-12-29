@@ -84,7 +84,10 @@ class AgentService : AccessibilityService(), Voice.Listener {
 
     /** Records a text change as ours when it matches what PhoneDive just wrote. */
     fun noteTextChanged(pkg: String, text: String) {
-        val ours = SystemClock.uptimeMillis() - appWroteAt < 1500L && text == appWroteText
+        // What PhoneDive wrote, plus anything typed on top of it, is still ours inside the window.
+        val wrote = appWroteText
+        val same = wrote != null && (text == wrote || text.startsWith(wrote) || wrote.startsWith(text))
+        val ours = SystemClock.uptimeMillis() - appWroteAt < 1200L && same
         if (ours) return
         userTypingAt = SystemClock.uptimeMillis()
         userTypingPkg = pkg

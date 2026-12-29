@@ -137,9 +137,11 @@ class Executor(private val svc: AgentService) {
                 (a.toFloat() * obs.width / obs.imageW) to (b.toFloat() * obs.height / obs.imageH)
             } else null
             val raw = if (a <= obs.width && b <= obs.height) a.toFloat() to b.toFloat() else null
+            // The reading the model was shown the picture in is the most literal one, so it is tried
+            // first: a screenshot pixel, then the 0-1000 grid, then a raw screen pixel.
             val candidates = listOfNotNull(
-                grid?.let { "grid" to it },
                 shot?.let { "shot" to it },
+                grid?.let { "grid" to it },
                 raw?.let { "screen-px" to it },
             )
             if (candidates.isEmpty()) {
@@ -150,7 +152,14 @@ class Executor(private val svc: AgentService) {
                 it.node.isVisibleToUser && it.node.isEnabled &&
                     it.bounds.contains(p.first.toInt(), p.second.toInt())
             }
-            val (space, chosen) = candidates.firstOrNull { onControl(it.second) } ?: candidates.first()
+            // Nothing on a control means the numbers are not a place: refused, not approximated onto
+            // whichever reading happened to come first.
+            val landed = candidates.firstOrNull { onControl(it.second) }
+            if (landed == null) {
+                logTap("refused", cmd, obs, "reason=no reading lands on a control")
+                return null
+            }
+            val (space, chosen) = landed
             val hit = obs.elements
                 .filter { it.node.isVisibleToUser && it.node.isEnabled && it.bounds.contains(chosen.first.toInt(), chosen.second.toInt()) }
                 .minByOrNull { it.bounds.width().toLong() * it.bounds.height() }

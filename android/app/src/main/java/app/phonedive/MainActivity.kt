@@ -710,7 +710,8 @@ class MainActivity : Activity() {
             return
         }
         prefs.projectionLastError = ""
-        if (!shareRequest.begin(prefs.provider, prefs.micMode != "type", null)) {
+        // Sharing the screen from settings asks for the screen only: no session, no microphone.
+        if (!shareRequest.begin(prefs.provider, false, null)) {
             prefs.projectionLastError = getString(R.string.projection_already_open)
             updateProjectionStatus()
             return
@@ -784,13 +785,15 @@ class MainActivity : Activity() {
         if (wantProjection) {
             if (needsImages) projectionAskedThisSession = true
             val mgr = getSystemService(android.media.projection.MediaProjectionManager::class.java)
+            // The request is not dropped here: the session has not started yet, and the permission
+            // answer may still arrive. deliverPending() clears it once it is handed to the agent.
             val request = pendingRequest
-            pendingRequest = null
             if (!shareRequest.begin(prefs.provider, wantVoice, request)) return
             if (mgr == null || runCatching {
                     startActivityForResult(wholeScreenRequest(mgr), REQ_MEDIA_PROJECTION)
                 }.isFailure) {
                 shareRequest.finish(prefs.provider, false, false)
+                pendingRequest = null
                 Toast.makeText(this, R.string.share_failed, Toast.LENGTH_LONG).show()
             }
             return

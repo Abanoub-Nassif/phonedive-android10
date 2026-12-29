@@ -1379,8 +1379,8 @@ class Overlay(private val svc: AgentService) {
                     if (!dragged && !swipedLeft && left > dp(34f) && left > abs(moveY) * 1.4f) {
                         swipedLeft = true
                         removeCallbacks(longPress)
-                    } else if (!swipedLeft && !dragged && (abs(moveX) > dp(6f) || abs(moveY) > dp(6f))) {
-                        // A real drag, in any direction. Small wobble on a tap stays a tap.
+                    } else if (!swipedLeft && !dragged && (abs(moveX) > dp(12f) || abs(moveY) > dp(12f))) {
+                        // A real drag, in any direction. A wobble of up to 12dp on a tap stays a tap.
                         dragged = true
                         draggedByUser = true
                         removeCallbacks(longPress)
@@ -1398,8 +1398,12 @@ class Overlay(private val svc: AgentService) {
                 MotionEvent.ACTION_UP -> {
                     removeCallbacks(longPress)
                     if (dragged) {
-                        // He chose this place: keep it, even after a restart.
-                        pillParams?.let { svc.prefs.pillX = it.x; svc.prefs.pillY = it.y; svc.prefs.pillMoved = true }
+                        // He chose this place: keep it, even after a restart. A nudge under 20dp is
+                        // not a choice, so it is not written.
+                        val moved = abs(e.rawX - downX) + abs(e.rawY - downY)
+                        if (moved > dp(20f)) pillParams?.let {
+                            svc.prefs.pillX = it.x; svc.prefs.pillY = it.y; svc.prefs.pillMoved = true
+                        }
                     }
                     when {
                         swipedLeft -> toggleCommandBar()
