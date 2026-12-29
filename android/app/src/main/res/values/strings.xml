@@ -530,4 +530,5 @@
     <string name="tap_test_none_fmt">%1$s: nothing arrived — asked for (%2$d, %3$d)</string>
     <string name="tap_test_hit_fmt">%1$s: asked (%2$d, %3$d) · arrived (%4$d, %5$d) · off by %6$d/%7$d</string>
     <string name="tap_test_report_title">Tap accuracy test</string>
+    <string name="err_generic">Something went wrong. Try again.</string>
 </resources>

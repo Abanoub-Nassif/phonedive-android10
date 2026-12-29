@@ -44,7 +44,6 @@ import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import android.view.HapticFeedbackConstants
-import android.view.WindowInsets
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -119,6 +118,17 @@ class MainActivity : Activity() {
     private var showingSettings = false
     private var pendingStartAfterMicGrant = false
     private var openSheet: com.google.android.material.bottomsheet.BottomSheetDialog? = null
+    /** Every dialog currently on screen, so a rotation does not leave one behind on a dead activity. */
+    private val liveDialogs = ArrayList<android.app.Dialog>()
+
+    /** Shows a builder's dialog and keeps it until it is dismissed, so a rotation can close it. */
+    private fun android.app.AlertDialog.Builder.showTracked(): android.app.AlertDialog {
+        val d = create()
+        liveDialogs += d
+        d.setOnDismissListener { liveDialogs -= d }
+        d.show()
+        return d
+    }
     private var micBlocked = false
 
     private val d get() = resources.displayMetrics.density
@@ -641,7 +651,11 @@ class MainActivity : Activity() {
                 androidx.core.view.WindowInsetsCompat.Type.systemBars() or
                     androidx.core.view.WindowInsetsCompat.Type.displayCutout()
             )
-            val keyboard = compat.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom
+            // On API 29 adjustResize already shrinks the window for the keyboard, so adding the ime
+            // inset there would push the dock up twice. Only R+ reports an inset it does not apply.
+            val keyboard = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                compat.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom
+            } else 0
             v.setPadding(0, bars.top, 0, maxOf(bars.bottom, keyboard))
             insets
         }
@@ -923,6 +937,8 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         runCatching { openSheet?.dismiss() }
         openSheet = null
+        liveDialogs.toList().forEach { runCatching { it.dismiss() } }
+        liveDialogs.clear()
         UpdateDownloader.clearListeners()
         if (Build.VERSION.SDK_INT >= 33 && backCallbackRegistered) {
             onBackInvokedDispatcher.unregisterOnBackInvokedCallback(settingsBackCallback)
@@ -1217,9 +1233,15 @@ class MainActivity : Activity() {
     private fun signInForSetup(openingRes: Int, provider: String, signIn: suspend () -> Unit) {
         scope.launch {
             Toast.makeText(this@MainActivity, getString(openingRes), Toast.LENGTH_SHORT).show()
-            runCatching { signIn() }
-                .onSuccess { prefs.provider = provider; refresh() }
-                .onFailure { Toast.makeText(this@MainActivity, it.message, Toast.LENGTH_LONG).show() }
+            try {
+                signIn()
+                prefs.provider = provider
+                refresh()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Toast.makeText(this@MainActivity, e.message ?: getString(R.string.err_generic), Toast.LENGTH_LONG).show()
+            }
         }
     }
 
@@ -1676,7 +1698,7 @@ class MainActivity : Activity() {
                 }
             }
             .setNegativeButton(R.string.btn_cancel, null)
-            .show()
+            .showTracked()
     }
 
     private fun renderShortcutTip(access: Boolean, mic: Boolean) {
@@ -2032,13 +2054,16 @@ class MainActivity : Activity() {
                 ) {
                     scope.launch {
                         Toast.makeText(this@MainActivity, getString(R.string.skydive_opening), Toast.LENGTH_SHORT).show()
-                        runCatching { skydiveAuth.signIn(this@MainActivity) }
-                            .onSuccess {
-                                Toast.makeText(this@MainActivity, getString(R.string.skydive_signed_in), Toast.LENGTH_SHORT).show()
-                                AgentService.instance?.applySettings()
-                                refresh()
-                            }
-                            .onFailure { Toast.makeText(this@MainActivity, it.message, Toast.LENGTH_LONG).show() }
+                        try {
+                            skydiveAuth.signIn(this@MainActivity)
+                            Toast.makeText(this@MainActivity, getString(R.string.skydive_signed_in), Toast.LENGTH_SHORT).show()
+                            AgentService.instance?.applySettings()
+                            refresh()
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Toast.makeText(this@MainActivity, e.message ?: getString(R.string.err_generic), Toast.LENGTH_LONG).show()
+                        }
                     }
                 }
                 btnRow.addView(signBtn, LinearLayout.LayoutParams(0, -2, 1f))
@@ -2129,9 +2154,14 @@ class MainActivity : Activity() {
                     } else {
                         scope.launch {
                             Toast.makeText(this@MainActivity, getString(R.string.toast_opening_chatgpt), Toast.LENGTH_SHORT).show()
-                            runCatching { chatGptAuth.signIn(this@MainActivity) }
-                                .onSuccess { refresh() }
-                                .onFailure { Toast.makeText(this@MainActivity, it.message, Toast.LENGTH_LONG).show() }
+                            try {
+                                chatGptAuth.signIn(this@MainActivity)
+                                refresh()
+                            } catch (e: kotlinx.coroutines.CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                Toast.makeText(this@MainActivity, e.message ?: getString(R.string.err_generic), Toast.LENGTH_LONG).show()
+                            }
                         }
                     }
                 }
@@ -2276,7 +2306,7 @@ class MainActivity : Activity() {
                     }
                 }
                 .setNegativeButton(getString(R.string.btn_cancel), null)
-                .show()
+                .showTracked()
         })
         langHint.text = if (currentLangCode == VoiceLanguages.AUTO_CODE) {
             getString(R.string.lang_hint_auto)
@@ -2539,12 +2569,15 @@ class MainActivity : Activity() {
                 text = getString(R.string.btn_refreshing)
                 isEnabled = false
                 scope.launch {
-                    runCatching { OpenRouterCatalog.fetchModels(prefs.openrouterKey) }
-                        .onSuccess { fetched ->
-                            prefs.openrouterModelsJson = OpenRouterModelInfo.listToJson(fetched)
-                            Toast.makeText(this@MainActivity, getString(R.string.toast_models_count, fetched.size), Toast.LENGTH_SHORT).show()
-                        }
-                        .onFailure { Toast.makeText(this@MainActivity, it.message, Toast.LENGTH_LONG).show() }
+                    try {
+                        val fetched = OpenRouterCatalog.fetchModels(prefs.openrouterKey)
+                        prefs.openrouterModelsJson = OpenRouterModelInfo.listToJson(fetched)
+                        Toast.makeText(this@MainActivity, getString(R.string.toast_models_count, fetched.size), Toast.LENGTH_SHORT).show()
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Toast.makeText(this@MainActivity, e.message ?: getString(R.string.err_generic), Toast.LENGTH_LONG).show()
+                    }
                     renderProviders()
                 }
             }
@@ -2725,7 +2758,7 @@ class MainActivity : Activity() {
                 }
             }
             .setNegativeButton(getString(R.string.btn_cancel), null)
-            .show()
+            .showTracked()
     }
 
     private fun backupOptions() = listOf(
@@ -2755,7 +2788,7 @@ class MainActivity : Activity() {
                     refresh()
                 }
                 .setNegativeButton(getString(R.string.btn_cancel), null)
-                .show()
+                .showTracked()
         }, lp(bottom = 4))
         providerConfig.addView(mutedText(getString(R.string.hint_backup_provider)), lp(bottom = 4))
     }
@@ -2781,7 +2814,7 @@ class MainActivity : Activity() {
                     } else askCustomChatGptModel()
                 }
                 .setNegativeButton(getString(R.string.btn_cancel), null)
-                .show()
+                .showTracked()
         }, lp(bottom = 4))
         val hint = when {
             models.isEmpty() && prefs.chatGptSignedIn -> getString(R.string.hint_no_model_list_refresh)
@@ -2802,7 +2835,7 @@ class MainActivity : Activity() {
                     renderProviders()
                 }
                 .setNegativeButton(getString(R.string.btn_cancel), null)
-                .show()
+                .showTracked()
         }, lp(bottom = 4))
         providerConfig.addView(mutedText(getString(R.string.hint_reasoning_slower)), lp(bottom = 8))
 
@@ -2813,9 +2846,14 @@ class MainActivity : Activity() {
                 setOnClickListener {
                     text = getString(R.string.btn_refreshing); isEnabled = false
                     scope.launch {
-                        runCatching { chatGptAuth.refreshModels() }
-                            .onSuccess { Toast.makeText(this@MainActivity, getString(R.string.toast_models_count, it.size), Toast.LENGTH_SHORT).show() }
-                            .onFailure { Toast.makeText(this@MainActivity, it.message, Toast.LENGTH_LONG).show() }
+                        try {
+                            val models = chatGptAuth.refreshModels()
+                            Toast.makeText(this@MainActivity, getString(R.string.toast_models_count, models.size), Toast.LENGTH_SHORT).show()
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Toast.makeText(this@MainActivity, e.message ?: getString(R.string.err_generic), Toast.LENGTH_LONG).show()
+                        }
                         renderProviders()
                     }
                 }
@@ -2838,7 +2876,7 @@ class MainActivity : Activity() {
                 }
             }
             .setNegativeButton(getString(R.string.btn_cancel), null)
-            .show()
+            .showTracked()
     }
 
     private fun askCustomChatGptModel() {
@@ -2855,7 +2893,7 @@ class MainActivity : Activity() {
                 }
             }
             .setNegativeButton(getString(R.string.btn_cancel), null)
-            .show()
+            .showTracked()
     }
 
     private fun effortLabel(e: String) = when (e.lowercase(Locale.US)) {
@@ -3023,7 +3061,7 @@ class MainActivity : Activity() {
                     Toast.makeText(this@MainActivity, getString(R.string.bank_apps_added, picked.size), Toast.LENGTH_LONG).show()
                 }
                 .setNegativeButton(getString(R.string.btn_cancel), null)
-                .show()
+                .showTracked()
         }
     }
 
@@ -3102,7 +3140,7 @@ class MainActivity : Activity() {
                 AgentService.instance?.screen?.invalidateCache()
             }
             .setNegativeButton(R.string.btn_cancel, null)
-            .show()
+            .showTracked()
     }
 
     private fun copyBridgeToken() {
@@ -3113,7 +3151,7 @@ class MainActivity : Activity() {
                 .setTitle(R.string.label_bridge_token)
                 .setMessage(token)
                 .setPositiveButton(android.R.string.ok, null)
-                .show()
+                .showTracked()
             return
         }
         val cm = getSystemService(ClipboardManager::class.java)

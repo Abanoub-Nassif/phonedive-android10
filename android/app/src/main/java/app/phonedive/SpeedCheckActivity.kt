@@ -187,9 +187,11 @@ class SpeedCheckActivity : Activity() {
                 runTyping(svc)
                 runCapture(svc)
                 statusView.text = getString(R.string.speedcheck_done)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 record("error: ${e.message}")
-                statusView.text = e.message ?: "error"
+                statusView.text = e.message ?: getString(R.string.err_generic)
             } finally {
                 stage.removeAllViews()
                 runBtn.isEnabled = true
