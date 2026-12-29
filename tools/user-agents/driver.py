@@ -318,6 +318,30 @@ def device_props():
     }
 
 
+def png_size(path):
+    """Width and height straight out of the PNG header (no Pillow needed)."""
+    try:
+        with open(path, "rb") as f:
+            head = f.read(33)
+        if head[:8] != b"\x89PNG\r\n\x1a\n":
+            return None
+        w = int.from_bytes(head[16:20], "big")
+        h = int.from_bytes(head[20:24], "big")
+        return (w, h) if w and h else None
+    except Exception:
+        return None
+
+
+def effective_density(wm_density_output):
+    """The density the apps actually see: the override when one is set."""
+    d = wm_density_output or ""
+    m = re.search(r"Override density:\s*(\d+)", d)
+    if m:
+        return int(m.group(1))
+    m = re.search(r"Physical density:\s*(\d+)", d)
+    return int(m.group(1)) if m else 240
+
+
 def wait_boot(timeout_s=180):
     start = time.time()
     while time.time() - start < timeout_s:
@@ -357,9 +381,13 @@ def prepare(device, apk_path, fresh=True, notes=None):
 
     # 2. screen size and density
     if device.get("size"):
+        adb_shell("wm size reset")
+        time.sleep(0.5)
         adb_shell("wm size %s" % device["size"])
+        time.sleep(1.5)
     if device.get("dpi"):
         adb_shell("wm density %s" % device["dpi"])
+        time.sleep(0.5)
 
     # 3. system font scale
     fs = device.get("font_scale") or 1.0
@@ -380,7 +408,11 @@ def prepare(device, apk_path, fresh=True, notes=None):
             raise SystemExit("install failed: %s %s" % (out.strip(), err.strip()))
     if fresh:
         adb_shell("pm clear %s" % PKG)
-    return device_props()
+    got = device_props()
+    want = device.get("size")
+    if want and want not in (got.get("wm_size") or ""):
+        notes.append("screen size %s did not stick; the device stayed at %s" % (want, got.get("wm_size")))
+    return got
 
 
 # ---------------------------------------------------------------- actions
@@ -581,9 +613,16 @@ def run_persona(device, persona, cfg, out_dir, apk_path, fresh=True):
     adb_shell("logcat -c")
     adb_shell("dumpsys meminfo %s | grep TOTAL" % PKG)
 
-    dpi = int(device.get("dpi") or 240)
+    # Trust what the device really is, not the profile we asked for: a size override
+    # that silently does not apply would otherwise flag every wide node as offscreen.
+    probe = os.path.join(out_dir, "steps", "00-baseline.png")
+    shot_ok, _ = screenshot(probe)
+    real = png_size(probe) if shot_ok else None
     w, h = (device.get("size") or "720x1600").split("x")
-    screen_w, screen_h = int(w), int(h)
+    screen_w, screen_h = (real if real else (int(w), int(h)))
+    dpi = effective_density(env.get("density"))
+    if real and real != (int(w), int(h)):
+        notes.append("screenshots are %dx%d, not the requested %s" % (real[0], real[1], device.get("size")))
 
     steps_out = []
     ctx = {"notes": notes}
