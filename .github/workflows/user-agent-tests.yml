@@ -161,12 +161,12 @@ jobs:
           # driver call has to be a single line (no backslash continuations).
           script: |
             printf '%s' "$DEVICE_JSON" > /tmp/device.json && APK=$(ls /tmp/apk-built/*.apk 2>/dev/null | head -1) && if [ -n "${{ inputs.apk_url }}" ]; then APK=/tmp/apk/test.apk; fi && echo "testing $APK on ${{ matrix.id }}" && python3 tools/user-agents/driver.py run --device /tmp/device.json --config tools/user-agents/personas.json --apk "$APK" --out out
-      - name: Always keep the logcat and the report
+      - name: Keep a note of the emulator state
         if: always()
         run: |
           mkdir -p out
-          adb logcat -d -v time > out/logcat-final.txt 2>/dev/null || true
-          adb shell dumpsys activity processes | grep -i phonedive > out/processes.txt 2>/dev/null || true
+          echo "adb devices:" > out/emulator-after.txt
+          timeout 20 adb devices >> out/emulator-after.txt 2>&1 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
