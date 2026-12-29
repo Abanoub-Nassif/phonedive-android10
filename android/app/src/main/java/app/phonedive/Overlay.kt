@@ -884,6 +884,7 @@ class Overlay(private val svc: AgentService) {
         }
 
         fun reset() {
+            animDirty.setEmpty(); animPrev.setEmpty()
             animator?.cancel(); pressAnim?.cancel(); removeCallbacks(fadeCursor)
             cx = -1f; cursorAlpha = 0f; cursorScale = 1f; cursorTilt = 0f
             trail.clear(); sparkles.clear(); ripples.clear(); marks.clear()
@@ -1130,7 +1131,7 @@ class Overlay(private val svc: AgentService) {
                 again = true
             }
 
-            if (cx >= 0 && cursorAlpha > 0f) {
+            if (cx >= 0) {
                 val cpad = dp(24f)
                 animDirty.union(
                     (cx - cursorW - cpad).toInt(), (cy - cursorH - cpad).toInt(),

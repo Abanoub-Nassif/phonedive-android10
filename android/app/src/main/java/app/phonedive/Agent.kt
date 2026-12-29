@@ -713,7 +713,7 @@ class Agent(private val svc: AgentService) {
         taskJob = scope.launch {
             try {
                 val t0 = SystemClock.uptimeMillis()
-                val obs = svc.screen.tree()
+                val obs = svc.screen.treeAsync()
                 svc.overlay.state(AgentState.ACTING)
                 for (line in lines) {
                     val cmd = Grammar.parse(line) ?: continue
@@ -744,7 +744,7 @@ class Agent(private val svc: AgentService) {
                 svc.overlay.state(AgentState.ACTING)
                 svc.overlay.detail(uiRes.getString(R.string.macro_detail_fmt, macro.name.take(14)))
                 for ((idx, step) in macro.steps.withIndex()) {
-                    val obs = svc.screen.tree()
+                    val obs = svc.screen.treeAsync()
                     val cmd: Cmd? = when (step.verb) {
                         "open" -> Cmd("open", text = step.text, raw = "open \"${step.text}\"")
                         "back", "home", "enter" -> Cmd(step.verb, raw = step.verb)
@@ -839,7 +839,7 @@ class Agent(private val svc: AgentService) {
                 if (openFirst != null) {
                     svc.overlay.state(AgentState.ACTING)
                     val cmd = Grammar.parse("open ${Observation.quote(openFirst)}")!!
-                    val out = svc.executor.run(cmd, svc.screen.tree())
+                    val out = svc.executor.run(cmd, svc.screen.treeAsync())
                     task.log += "${cmd.raw} -> ${out.note}"
                     if (out.ok) task.trace += MacroStep(pkg = "", verb = "open", text = openFirst)
                     prefetch?.cancel(); prefetch = null
@@ -950,7 +950,7 @@ class Agent(private val svc: AgentService) {
 
     /** Captures element table + crisp 960px Q78 screenshot (with Set-of-Marks when labels are sparse or stuck). */
     private suspend fun look(task: Task?, n: Int): Observation {
-        val obs = svc.screen.tree()
+        val obs = svc.screen.treeAsync()
         val wantImage = when (prefs.screenshots) {
             "always" -> true
             "never" -> false
@@ -1032,7 +1032,7 @@ class Agent(private val svc: AgentService) {
                     }
                 }
                 if (previousBatchCmd != null) {
-                    val fresh = if (previousBatchCmd.verb in Cmd.DRAWING && cmd.verb in Cmd.DRAWING) current else svc.screen.tree(forceFresh = true)
+                    val fresh = if (previousBatchCmd.verb in Cmd.DRAWING && cmd.verb in Cmd.DRAWING) current else svc.screen.treeAsync(forceFresh = true)
                     if (!BatchPolicy.canContinue(previousBatchCmd, cmd, current, fresh)) break
                     current = fresh
                 }
@@ -1089,7 +1089,7 @@ class Agent(private val svc: AgentService) {
         if (end == End.CONTINUE && informed && acted == 0) end = End.DONE
         if (end == End.CONTINUE && acted > 0) {
             svc.awaitIdle(quietMs = 190, maxMs = 1100)
-            val after = svc.screen.tree()
+            val after = svc.screen.treeAsync()
             val diff = Observation.diff(obs, after)
             task.log += "screen -> $diff"
             task.stuck = if (!drewInTurn && svc.windowSerial == serial && after.fingerprint == obs.fingerprint) task.stuck + 1 else 0

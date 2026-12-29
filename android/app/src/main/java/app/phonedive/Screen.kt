@@ -267,6 +267,13 @@ class Screen(private val svc: AgentService) {
             ?: svc.rootInActiveWindow?.windowId ?: -1
     }.getOrDefault(-1)
 
+    /**
+     * The same walk, off the UI thread. A tree is up to 2500 nodes and several binder calls each, so
+     * anything on the main thread that can wait should come through here.
+     */
+    suspend fun treeAsync(forceFresh: Boolean = false): Observation =
+        withContext(Dispatchers.Default) { tree(forceFresh) }
+
     /** Reads the semantic element table fast (~20-60 ms), reusing a hot cache when unchanged (Actions #21/#22). */
     fun tree(forceFresh: Boolean = false): Observation {
         val now = SystemClock.uptimeMillis()

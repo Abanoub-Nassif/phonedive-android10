@@ -146,6 +146,7 @@ class MediaProjectionStream(private val context: Context) {
             }
             synchronized(lock) {
                 if (stopped.get()) return
+                cachedFrame?.let { if (it !== out) runCatching { it.recycle() } }
                 cachedFrame = out
                 lastFrameAtMs = SystemClock.uptimeMillis()
             }

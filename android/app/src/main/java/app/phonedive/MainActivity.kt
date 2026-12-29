@@ -929,16 +929,23 @@ class MainActivity : Activity() {
         // the last of them is enough.
         AgentService.onStateChanged = {
             refreshTick.removeCallbacks(refreshBurst)
-            refreshTick.postDelayed(refreshBurst, 50)
+            refreshTick.postDelayed(refreshBurst, 300)
         }
-        // The memory file is read and parsed off the UI thread; the screen does not need it to draw.
-        scope.launch { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { memory.load() } }
+        // The memory file is read and parsed off the UI thread, and the section is drawn once it is
+        // in: drawing first showed the previous contents.
+        scope.launch {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { memory.load() }
+            renderMemory()
+        }
         continueRestriction()
         refresh()
         checkForUpdate()
     }
 
     override fun onPause() {
+        // The screen is not visible: a queued rebuild would run against a paused activity, and the
+        // service's callback has nothing to update.
+        refreshTick.removeCallbacks(refreshBurst)
         AgentService.onStateChanged = null
         super.onPause()
     }
@@ -948,6 +955,7 @@ class MainActivity : Activity() {
         openSheet = null
         liveDialogs.toList().forEach { runCatching { it.dismiss() } }
         liveDialogs.clear()
+        refreshTick.removeCallbacks(refreshBurst)
         UpdateDownloader.clearListeners()
         if (Build.VERSION.SDK_INT >= 33 && backCallbackRegistered) {
             onBackInvokedDispatcher.unregisterOnBackInvokedCallback(settingsBackCallback)
