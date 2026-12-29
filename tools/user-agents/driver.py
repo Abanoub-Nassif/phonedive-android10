@@ -34,6 +34,29 @@ A11Y = "%s/%s.AgentService" % (PKG, PKG)
 
 SEV_ORDER = {"critical": 0, "major": 1, "minor": 2, "info": 3}
 
+# What counts as a real problem (a user would notice and it is wrong) and what is
+# only a signal for a human to glance at. The final table keeps them apart so the
+# report is not drowned in "element is 46dp" style notes.
+REAL_KINDS = {"overlap", "ellipsis", "empty_screen", "offscreen", "process_died",
+              "step_failed", "slow_screen", "crash"}
+SIGNAL_KINDS = {"small_target", "possible_clip", "low_contrast"}
+
+# The screens Abanoub actually looks at: setup wizard, header, command box, pill, settings.
+PRIORITY_STEPS = {"open-app", "home-shown", "allow-mic-button", "mic-system-dialog",
+                  "open-a11y-settings", "turn-on-phone-control", "back-to-app",
+                  "focus-command-box", "type-a-command", "press-run", "answer-or-session-visible",
+                  "open-settings", "close-settings", "scroll-settings", "scroll-settings-more",
+                  "scroll-settings-up", "settings-in-landscape"}
+
+
+def classify(f):
+    kind = f.get("kind", "")
+    if kind in REAL_KINDS:
+        return "real"
+    if kind in SIGNAL_KINDS:
+        return "signal"
+    return "signal"
+
 
 # ---------------------------------------------------------------- shell helpers
 def sh(args, timeout=180, binary=False):
@@ -655,7 +678,7 @@ def run_persona(device, persona, cfg, out_dir, apk_path, fresh=True):
             findings.append({"kind": "slow_screen", "severity": "minor",
                              "detail": "screen took %.1fs to settle (over 3s)" % (settle_ms / 1000.0)})
 
-        # de-duplicate identical findings inside a step
+        # de-duplicate identical findings inside a step, then label real vs signal
         seen = set()
         uniq = []
         for f in findings:
@@ -663,6 +686,8 @@ def run_persona(device, persona, cfg, out_dir, apk_path, fresh=True):
             if key in seen:
                 continue
             seen.add(key)
+            f["class"] = classify(f)
+            f["priority_screen"] = label in PRIORITY_STEPS
             uniq.append(f)
 
         steps_out.append({
@@ -681,11 +706,15 @@ def run_persona(device, persona, cfg, out_dir, apk_path, fresh=True):
     _, mem, _ = adb_shell("dumpsys meminfo %s | grep TOTAL" % PKG)
 
     all_findings = [f for s in steps_out for f in s["findings"]]
+    real = [f for f in all_findings if f.get("class") == "real"]
+    signals = [f for f in all_findings if f.get("class") == "signal"]
     counts = {}
     for f in all_findings:
         counts[f["severity"]] = counts.get(f["severity"], 0) + 1
     if crash_lines:
         counts["critical"] = counts.get("critical", 0) + 1
+        real.append({"kind": "crash", "severity": "critical", "class": "real",
+                     "detail": crash_lines[0][:200]})
 
     report = {
         "device": device,
@@ -702,7 +731,11 @@ def run_persona(device, persona, cfg, out_dir, apk_path, fresh=True):
             "failed_steps": len([s for s in steps_out if not s["ok"]]),
             "slow_steps": len([s for s in steps_out if s["settle_ms"] > 3000]),
             "findings": counts,
-            "worst": min((f["severity"] for f in all_findings), key=lambda s: SEV_ORDER.get(s, 9), default="none"),
+            "real": len(real),
+            "signals": len(signals),
+            "real_by_kind": {k: len([f for f in real if f["kind"] == k]) for k in sorted({f["kind"] for f in real})},
+            "signal_by_kind": {k: len([f for f in signals if f["kind"] == k]) for k in sorted({f["kind"] for f in signals})},
+            "worst": min((f["severity"] for f in real), key=lambda s: SEV_ORDER.get(s, 9), default="none"),
             "crash": bool(crash_lines),
         },
     }
@@ -746,71 +779,111 @@ def _worst(report):
     s = report.get("summary", {})
     if s.get("crash"):
         return "crash"
-    worst = s.get("worst", "none")
-    return worst
+    return s.get("worst", "none")
+
+
+SEV_AR = {"critical": "حرج", "major": "مهم", "minor": "بسيط", "info": "ملاحظة"}
 
 
 def cmd_aggregate(args):
     root = args.artifacts
     reports = []
     for dirpath, _, files in os.walk(root):
-        if "report.json" in files:
-            with open(os.path.join(dirpath, "report.json"), encoding="utf-8") as f:
-                try:
+        if "report.json" in files and os.path.basename(dirpath) != "":
+            try:
+                with open(os.path.join(dirpath, "report.json"), encoding="utf-8") as f:
                     reports.append((dirpath, json.load(f)))
-                except Exception as e:
-                    log("bad report in %s: %s" % (dirpath, e))
+            except Exception as e:
+                log("bad report in %s: %s" % (dirpath, e))
     reports.sort(key=lambda r: (str(r[1]["device"].get("id")), str(r[1]["persona"].get("id"))))
 
-    lines = []
-    lines.append("# PhoneDive user-agent tests\n")
-    lines.append("Run: %s  \nCommit: %s  \nAPK: %s\n" % (
-        os.environ.get("GITHUB_RUN_URL", "(local run)"),
-        os.environ.get("GITHUB_SHA", "(unknown)")[:12],
-        os.environ.get("TESTED_APK", "(see artifacts)")))
-    lines.append("| # | device | Android | screen | persona | problems | worst | failed steps | slow screens |")
-    lines.append("|---|---|---|---|---|---|---|---|---|")
+    L = []
+    L.append("# PhoneDive user-agent tests\n")
+    L.append("Run: %s  " % os.environ.get("GITHUB_RUN_URL", "(local run)"))
+    L.append("APK: %s\n" % os.environ.get("TESTED_APK", "(see artifacts)"))
+    L.append("> **ملاحظة مهمة:** الاختبار بيشتغل على نسخة مبنية من نفس الكود (نفس التاج ونفس R8) "
+             "بمعمارية x86_64 عشان تشتغل على المحاكي. نسخة الـrelease المنشورة arm-only "
+             "(arm64-v8a + armeabi-v7a)، فمفيش اختبار حرفي على نفس ملف الـAPK.\n")
+    L.append("**مشكلة حقيقية** = تراكب، نص مقطوع، شاشة فاضية، عنصر خارج الشاشة، خطوة فشلت، "
+             "crash/ANR، أو شاشة بطيئة (>3s).  ")
+    L.append("**إشارة** = عنصر أصغر من 48dp، حروف لامسة حد الخانة، تباين ضعيف — محتاجة نظرة على الصورة مش بالضرورة خطأ.\n")
+
+    L.append("| # | جهاز | أندرويد | المقاس | الشخصية | مشاكل حقيقية | إشارات | أخطر مشكلة | crash/ANR |")
+    L.append("|---|---|---|---|---|---|---|---|---|")
     for i, (_, r) in enumerate(reports, start=1):
         d, p, s = r["device"], r["persona"], r["summary"]
-        total = sum(s["findings"].values())
-        lines.append("| %d | %s | %s (API %s) | %s %ddpi | %s | %d | %s | %d | %d |" % (
-            i, d.get("label") or d.get("id"), d.get("os"), d.get("api"), d.get("size"), d.get("dpi"),
-            p.get("name_ar") or p.get("id"), total, _worst(r), s["failed_steps"], s["slow_steps"]))
-    lines.append("")
+        L.append("| %d | %s | %s | %s @%s | %s | **%d** | %d | %s | %s |" % (
+            i, d.get("label") or d.get("id"), d.get("os"), d.get("size"), d.get("dpi"),
+            p.get("name_ar") or p.get("id"), s.get("real", 0), s.get("signals", 0),
+            SEV_AR.get(_worst(r), _worst(r)), "نعم" if s.get("crash") else "لا"))
+    L.append("")
 
+    known_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "known-issues.json")
+    if os.path.isfile(known_path):
+        try:
+            known = json.load(open(known_path, encoding="utf-8"))
+        except Exception:
+            known = []
+        if known:
+            L.append("## مشاكل حقيقية مؤكدة (اتشافتش آليًا لوحدها — اتراجعت على الصور)\n")
+            for k in known:
+                L.append("### %s\n" % k["title_ar"])
+                L.append("- %s" % k["detail_ar"])
+                L.append("- الأجهزة: %s" % k.get("devices", "-"))
+                if k.get("screenshot"):
+                    L.append("- الصورة: [%s](%s)" % (k["screenshot"].split("/")[-1], k["screenshot"]))
+                L.append("")
+
+    # real problems, worst first, priority screens first inside the same severity
     for i, (dirpath, r) in enumerate(reports, start=1):
         d, p, s = r["device"], r["persona"], r["summary"]
         rel = os.path.relpath(dirpath, root)
-        lines.append("## %d. %s - %s" % (i, d.get("label") or d.get("id"), p.get("name_ar") or p.get("id")))
-        lines.append("")
-        lines.append("- Android %s (API %s), %s at %sdpi, locale %s, font scale %s, emulator RAM %s" % (
+        L.append("## %d. %s - %s" % (i, d.get("label") or d.get("id"), p.get("name_ar") or p.get("id")))
+        L.append("")
+        L.append("- أندرويد %s (API %s)، %s بكثافة %s، لغة %s، حجم خط %s، رام المحاكي %sMB" % (
             d.get("os"), d.get("api"), d.get("size"), d.get("dpi"), d.get("locale"),
-            d.get("font_scale"), d.get("ram_mb", "2048")))
-        lines.append("- device reported: %s" % r["env"].get("am_config", ""))
-        lines.append("- duration: %ss, steps: %s, failed: %s, slow (>3s): %s" % (
-            r["duration_s"], s["steps"], s["failed_steps"], s["slow_steps"]))
+            d.get("font_scale"), d.get("ram_mb", 2048)))
+        L.append("- الجهاز قال: %s" % r["env"].get("am_config", ""))
+        L.append("- المدة %ss، الخطوات %s، خطوات فشلت %s، شاشات بطيئة %s، حقيقي %s، إشارات %s" % (
+            r["duration_s"], s["steps"], s["failed_steps"], s["slow_steps"],
+            s.get("real", 0), s.get("signals", 0)))
         if r.get("notes"):
-            lines.append("- notes: " + "; ".join(r["notes"]))
+            L.append("- ملاحظات: " + "; ".join(r["notes"]))
         if r.get("crashes"):
-            lines.append("- **crashes/ANR in logcat: %d**" % len(r["crashes"]))
-        lines.append("")
-        lines.append("| step | action | what happened | screen time | problems | screenshot |")
-        lines.append("|---|---|---|---|---|---|")
-        for st in r["steps"]:
-            kinds = ", ".join(sorted({f["kind"] for f in st["findings"]})) or "-"
-            lines.append("| %02d | %s | %s | %.1fs | %s | [%s](%s/%s) |" % (
-                st["n"], st["act"], (st["detail"] or "")[:70].replace("|", "/"), st["settle_ms"] / 1000.0,
-                kinds, st["screenshot"].split("/")[-1], rel, st["screenshot"]))
-        lines.append("")
-        problems = [(st["n"], f) for st in r["steps"] for f in st["findings"] if f["severity"] in ("critical", "major")]
-        if problems:
-            lines.append("**Problems worth a look:**")
-            lines.append("")
-            for n, f in problems[:20]:
-                lines.append("- step %02d, %s: %s %s" % (n, f["kind"], f.get("text", ""), f.get("detail", "")))
-            lines.append("")
+            L.append("- **crash/ANR في اللوج: %d**" % len(r["crashes"]))
+        L.append("")
 
-    md = "\n".join(lines)
+        real = [(st, f) for st in r["steps"] for f in st["findings"] if f.get("class") == "real"]
+        real.sort(key=lambda x: (SEV_ORDER.get(x[1]["severity"], 9), 0 if x[1].get("priority_screen") else 1))
+        if real:
+            L.append("**المشاكل الحقيقية:**")
+            L.append("")
+            L.append("| الخطوة | الشاشة | النوع | التفصيل | الصورة |")
+            L.append("|---|---|---|---|---|")
+            for st, f in real[:40]:
+                mark = "⭐ " if f.get("priority_screen") else ""
+                L.append("| %02d %s | %s | %s | %s | [صورة](%s/%s) |" % (
+                    st["n"], mark + st["label"], SEV_AR.get(f["severity"], f["severity"]), f["kind"],
+                    (f.get("text", "") + " " + f.get("detail", "")).strip()[:90].replace("|", "/"),
+                    rel, st["screenshot"]))
+            L.append("")
+        else:
+            L.append("مفيش مشاكل حقيقية على الجهاز ده.\n")
+
+        sig = s.get("signal_by_kind") or {}
+        if sig:
+            L.append("**إشارات (مش أخطاء):** " + ", ".join("%s=%d" % (k, v) for k, v in sig.items()) + "\n")
+
+        L.append("<details><summary>كل الخطوات والصور</summary>\n")
+        L.append("| خطوة | فعل | إيه اللي حصل | وقت الشاشة | الصورة |")
+        L.append("|---|---|---|---|---|")
+        for st in r["steps"]:
+            L.append("| %02d | %s | %s | %.1fs | [%s](%s/%s) |" % (
+                st["n"], st["act"], (st["detail"] or "")[:60].replace("|", "/"),
+                st["settle_ms"] / 1000.0, st["screenshot"].split("/")[-1], rel, st["screenshot"]))
+        L.append("\n</details>\n")
+
+    md = "\n".join(L)
     with open(args.out, "w", encoding="utf-8") as f:
         f.write(md)
     with open(args.json_out, "w", encoding="utf-8") as f:
