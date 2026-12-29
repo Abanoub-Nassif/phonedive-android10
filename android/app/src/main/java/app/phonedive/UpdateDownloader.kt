@@ -94,6 +94,9 @@ object UpdateDownloader {
 
     fun unlisten(l: (State) -> Unit) { synchronized(listeners) { listeners -= l } }
 
+    /** Drops every listener, for the activity that owns them going away. */
+    fun clearListeners() { synchronized(listeners) { listeners.clear() } }
+
     private fun publish(s: State, context: Context? = null) {
         synchronized(states) { states[s.version] = s }
         if (context != null && s.total > 0) Prefs(context).noteUpdate(s.version, s.got, s.total)

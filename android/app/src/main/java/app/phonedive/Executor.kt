@@ -471,7 +471,7 @@ class Executor(private val svc: AgentService) {
                     conn.performContextMenuAction(android.R.id.selectAll)
                 }
                 conn.commitText(text, 1, null)
-                svc.noteOwnWrite(text, node?.packageName?.toString().orEmpty())
+                svc.noteOwnWrite(text, node?.packageName?.toString() ?: info?.packageName.orEmpty())
                 node?.let {
                     lastWrite = Write(writeKey(it), text, SystemClock.uptimeMillis())
                     val r = Rect().also(it::getBoundsInScreen)

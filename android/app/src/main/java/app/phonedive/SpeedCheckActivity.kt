@@ -172,7 +172,7 @@ class SpeedCheckActivity : Activity() {
             return
         }
         if (svc.sessionOn) {
-            Toast.makeText(this, R.string.btn_stop_session, Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.toast_session_running, Toast.LENGTH_SHORT).show()
             return
         }
         runBtn.isEnabled = false

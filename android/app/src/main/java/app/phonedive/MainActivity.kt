@@ -118,6 +118,7 @@ class MainActivity : Activity() {
     private lateinit var advancedToggle: TextView
     private var showingSettings = false
     private var pendingStartAfterMicGrant = false
+    private var openSheet: com.google.android.material.bottomsheet.BottomSheetDialog? = null
     private var micBlocked = false
 
     private val d get() = resources.displayMetrics.density
@@ -132,7 +133,6 @@ class MainActivity : Activity() {
     private val textMuted = DivePalette.DETAIL
     private val textHint = DivePalette.MUTED
     private val accentBlue = DivePalette.SKY_BLUE
-    private val accentBlueDeep = DivePalette.SKY_BLUE
     private val accentGreen = DivePalette.SEA
     private val accentRed = DivePalette.CORAL_DEEP
     private val dialogTheme = android.R.style.Theme_DeviceDefault_Dialog_Alert
@@ -145,10 +145,16 @@ class MainActivity : Activity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(STATE_SHOWING_SETTINGS, showingSettings)
+        outState.putString(STATE_PENDING_REQUEST, pendingRequest)
+        outState.putBoolean(STATE_PENDING_MIC_START, pendingStartAfterMicGrant)
+        outState.putBoolean(STATE_PROJECTION_ASKED, projectionAskedThisSession)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pendingRequest = savedInstanceState?.getString(STATE_PENDING_REQUEST)
+        pendingStartAfterMicGrant = savedInstanceState?.getBoolean(STATE_PENDING_MIC_START) == true
+        projectionAskedThisSession = savedInstanceState?.getBoolean(STATE_PROJECTION_ASKED) == true
         applyLightEdgeToEdge(this)
         prefs = Prefs(this)
         memory = Memory(this)
@@ -218,7 +224,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             minHeight = dp(44f)
             setTypeface(typeface, Typeface.BOLD)
-            setTextColor(accentBlueDeep)
+            setTextColor(accentBlue)
             setPadding(dp(18f), 0, dp(18f), 0)
             background = diveCardDrawable(d, 999f)
             applySkyElevation(3f)
@@ -915,6 +921,9 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        runCatching { openSheet?.dismiss() }
+        openSheet = null
+        UpdateDownloader.clearListeners()
         if (Build.VERSION.SDK_INT >= 33 && backCallbackRegistered) {
             onBackInvokedDispatcher.unregisterOnBackInvokedCallback(settingsBackCallback)
             backCallbackRegistered = false
@@ -1091,7 +1100,7 @@ class MainActivity : Activity() {
                 addView(setupDetail(getString(R.string.test_note)), lp(bottom = 10))
                 val target = Button(this@MainActivity).apply {
                     text = getString(R.string.test_target); isAllCaps = false; textSize = 14.5f
-                    setTextColor(accentBlueDeep); setTypeface(typeface, Typeface.BOLD); gravity = Gravity.CENTER
+                    setTextColor(accentBlue); setTypeface(typeface, Typeface.BOLD); gravity = Gravity.CENTER
                     background = diveQuietPill(d, 16f)
                     setPadding(dp(16f), dp(13f), dp(16f), dp(13f))
                 }
@@ -1374,6 +1383,7 @@ class MainActivity : Activity() {
         sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
         (sheet.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet))?.setBackgroundColor(Color.TRANSPARENT)
         sheet.show()
+        openSheet = sheet
 
         fun readyChecked(file: File, fileCode: Long, nowCode: Long) {
             if (fileCode > 0 && nowCode > 0 && fileCode <= nowCode) {
@@ -1543,7 +1553,7 @@ class MainActivity : Activity() {
 
     private fun setupLink(s: String, onClick: () -> Unit) = TextView(this).apply {
         text = s; textSize = 13.5f; gravity = Gravity.CENTER
-        setTypeface(typeface, Typeface.BOLD); setTextColor(accentBlueDeep)
+        setTypeface(typeface, Typeface.BOLD); setTextColor(accentBlue)
         setPadding(dp(8f), dp(9f), dp(8f), dp(9f))
         setOnClickListener { onClick() }
     }
@@ -1637,7 +1647,7 @@ class MainActivity : Activity() {
         text = s
         textSize = 12f
         setTypeface(typeface, Typeface.BOLD)
-        setTextColor(accentBlueDeep)
+        setTextColor(accentBlue)
         setPadding(dp(6f), dp(4f), dp(6f), dp(4f))
         setOnClickListener { onClick() }
     }
@@ -1684,7 +1694,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             minHeight = dp(44f)
             setTypeface(typeface, Typeface.BOLD)
-            setTextColor(accentBlueDeep)
+            setTextColor(accentBlue)
             setPadding(dp(8f), 0, dp(4f), 0)
             setOnClickListener { addQuickSettingsTile() }
         })
@@ -1779,7 +1789,7 @@ class MainActivity : Activity() {
         background = diveCardDrawable(d, 999f, if (primary) DivePalette.SKY_BLUE else Color.WHITE, bgCard)
         applySkyElevation(if (primary) 5f else 2f, 0x260C1E38)
         val iconSize = dp(if (primary) 20f else 17f)
-        addView(iconView(icon, if (primary) accentBlueDeep else textMuted), LinearLayout.LayoutParams(iconSize, iconSize).apply { marginEnd = dp(8f) })
+        addView(iconView(icon, if (primary) accentBlue else textMuted), LinearLayout.LayoutParams(iconSize, iconSize).apply { marginEnd = dp(8f) })
         contentDescription = label
         addView(TextView(this@MainActivity).apply {
             text = label
@@ -2002,7 +2012,7 @@ class MainActivity : Activity() {
                 text = tag
                 textSize = 12f
                 setTypeface(typeface, if (active) Typeface.BOLD else Typeface.NORMAL)
-                setTextColor(if (active) accentBlueDeep else textMuted)
+                setTextColor(if (active) accentBlue else textMuted)
             })
             providerChips.addView(row, lp(bottom = 4))
         }
@@ -2083,7 +2093,7 @@ class MainActivity : Activity() {
                     text = getString(R.string.link_get_openrouter_key)
                     textSize = 12.5f
                     setTypeface(typeface, Typeface.BOLD)
-                    setTextColor(accentBlueDeep)
+                    setTextColor(accentBlue)
                     setPadding(0, dp(4f), dp(12f), dp(6f))
                     layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
                     setOnClickListener { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://openrouter.ai/keys"))) }
@@ -2163,6 +2173,10 @@ class MainActivity : Activity() {
                 providerConfig.addView(keySaveRow(key, getString(R.string.btn_save)) {
                     key.text.toString().trim().takeIf { it.isNotEmpty() }?.let {
                         prefs.geminiKey = it; key.setText(""); key.hint = getString(R.string.hint_key_saved)
+                        // A key with no provider yet switches to the one it belongs to, and the live
+                        // service is told, so the new key is used without a restart.
+                        if (!prefs.hasActiveCredentials) prefs.provider = "gemini_live"
+                        AgentService.instance?.applySettings()
                         Toast.makeText(this, getString(R.string.toast_gemini_key_saved), Toast.LENGTH_SHORT).show()
                     }
                 })
@@ -2173,6 +2187,8 @@ class MainActivity : Activity() {
                 providerConfig.addView(keySaveRow(key, getString(R.string.btn_save)) {
                     key.text.toString().trim().takeIf { it.isNotEmpty() }?.let {
                         prefs.deepseekKey = it; key.setText(""); key.hint = getString(R.string.hint_key_saved)
+                        if (!prefs.hasActiveCredentials) prefs.provider = "deepseek"
+                        AgentService.instance?.applySettings()
                         Toast.makeText(this, getString(R.string.toast_deepseek_key_saved), Toast.LENGTH_SHORT).show()
                     }
                 })
@@ -2295,7 +2311,7 @@ class MainActivity : Activity() {
             ttsExtra.addView(TextView(this).apply {
                 text = getString(R.string.link_offline_voice)
                 textSize = 12.5f
-                setTextColor(accentBlueDeep)
+                setTextColor(accentBlue)
                 setPaddingRelative(dp(2f), dp(4f), 0, dp(4f))
                 setOnClickListener {
                     startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://k2-fsa.github.io/sherpa/onnx/tts/apk-engine.html")))
@@ -2320,7 +2336,7 @@ class MainActivity : Activity() {
         })
         permList.addView(divider())
         permList.addView(accessRow(getString(R.string.perm_microphone), mic) {
-            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 1)
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_SETUP_MIC)
         })
         permList.addView(divider())
         permList.addView(accessRow(getString(R.string.perm_battery), battery) {
@@ -2342,7 +2358,7 @@ class MainActivity : Activity() {
         optionalPermList.addView(accessRow(getString(R.string.perm_assistant), assist) {
             val rm = getSystemService(RoleManager::class.java)
             if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_ASSISTANT)) {
-                startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_ASSISTANT), 42)
+                startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_ASSISTANT), REQ_ASSISTANT_ROLE)
             } else startActivity(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS))
         })
         optionalPermList.addView(divider())
@@ -2514,7 +2530,7 @@ class MainActivity : Activity() {
             text = getString(R.string.btn_refresh_list)
             textSize = 13f
             setTypeface(typeface, Typeface.BOLD)
-            setTextColor(accentBlueDeep)
+            setTextColor(accentBlue)
             setPadding(0, dp(6f), 0, dp(6f))
             setOnClickListener {
                 text = getString(R.string.btn_refreshing)
@@ -2618,7 +2634,7 @@ class MainActivity : Activity() {
             text = getString(R.string.option_other_model)
             textSize = 13.5f
             setTypeface(typeface, Typeface.BOLD)
-            setTextColor(accentBlueDeep)
+            setTextColor(accentBlue)
             gravity = Gravity.CENTER
             setPadding(dp(8f), dp(10f), dp(8f), dp(6f))
             setOnClickListener {
@@ -2664,7 +2680,7 @@ class MainActivity : Activity() {
                 text = (if (active) "✓ " else "") + title
                 textSize = 13.5f
                 setTypeface(typeface, Typeface.BOLD)
-                setTextColor(if (active) accentBlueDeep else textPrimary)
+                setTextColor(if (active) accentBlue else textPrimary)
                 layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(6f) }
             })
             if (badge.isNotBlank()) {
@@ -2672,7 +2688,7 @@ class MainActivity : Activity() {
                     text = badge
                     textSize = 11f
                     setTypeface(typeface, Typeface.BOLD)
-                    setTextColor(if (active) accentBlueDeep else accentGreen)
+                    setTextColor(if (active) accentBlue else accentGreen)
                 })
             }
             addView(topRow)
@@ -2785,7 +2801,7 @@ class MainActivity : Activity() {
         if (prefs.chatGptSignedIn) {
             providerConfig.addView(TextView(this).apply {
                 text = getString(R.string.btn_refresh_list); textSize = 13f; setTypeface(typeface, Typeface.BOLD)
-                setTextColor(accentBlueDeep); setPadding(0, dp(6f), 0, dp(6f))
+                setTextColor(accentBlue); setPadding(0, dp(6f), 0, dp(6f))
                 setOnClickListener {
                     text = getString(R.string.btn_refreshing); isEnabled = false
                     scope.launch {
@@ -2900,7 +2916,7 @@ class MainActivity : Activity() {
             text = getString(if (enabled) R.string.status_on else R.string.btn_enable)
             textSize = 12.5f
             setTypeface(typeface, Typeface.BOLD)
-            setTextColor(if (enabled) accentGreen else accentBlueDeep)
+            setTextColor(if (enabled) accentGreen else accentBlue)
         })
     }
 
@@ -3099,6 +3115,10 @@ class MainActivity : Activity() {
         const val REQ_MIC_AND_START = 101
         const val REQ_SETUP_MIC = 102
         const val REQ_MEDIA_PROJECTION = 103
+        const val REQ_ASSISTANT_ROLE = 104
         const val STATE_SHOWING_SETTINGS = "showing_settings"
+        const val STATE_PENDING_REQUEST = "pending_request"
+        const val STATE_PENDING_MIC_START = "pending_mic_start"
+        const val STATE_PROJECTION_ASKED = "projection_asked"
     }
 }

@@ -524,4 +524,5 @@
     <string name="update_allow_install">اسمح لـ PhoneDive إنه يثبّت تطبيقات، وبعدها ارجع.</string>
     <string name="confirm_blocked">فيه تطبيق تاني بيرسم فوق الكارت، فالضغطة ما اتحسبتش.</string>
     <string name="rule_not_saved">القاعدة ما اتحفظتش: بتخص كود أو باسورد أو فلوس أو إجراء، ودول بيتقبلوا بس لما تكتبهم بإيدك.</string>
+    <string name="toast_session_running">فيه جلسة شغالة. اقفلها الأول وبعدين شغّل الفحص.</string>
 </resources>

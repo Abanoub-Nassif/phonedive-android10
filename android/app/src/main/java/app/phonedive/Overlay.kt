@@ -495,6 +495,9 @@ class Overlay(private val svc: AgentService) {
     private fun hideCommandBarNow() {
         commandBar?.let { runCatching { wm.removeView(it) } }
         commandBar = null
+        // A prefill belongs to the bar it was written for: a bar that never opened must not hand its
+        // text to the next one.
+        pendingPrefill = null
     }
 
     private fun showCommandBarNow() {
@@ -581,6 +584,8 @@ class Overlay(private val svc: AgentService) {
             background = GradientDrawable().apply { setColor(0xFF10B981.toInt()); cornerRadius = dp(14f) }
             setOnClickListener {
                 val cmd = input.text.toString().trim()
+                // Without a session the request would be dropped, so the button starts one first.
+                if (!svc.sessionOn) svc.startSession(listenNow = false)
                 hideCommandBarNow()
                 if (cmd.isNotEmpty()) svc.agent.handle(cmd)
             }
