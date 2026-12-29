@@ -1,0 +1,216 @@
+name: PhoneDive user-agent tests
+
+# User agents, not unit tests: each job boots a real emulator that looks like a real
+# phone, installs the APK, and walks the app the way one person would (see
+# tools/user-agents/personas.json). Every step leaves a screenshot, the UI tree, the
+# screen time and the logcat; a reviewer reads the artifacts afterwards.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Git tag/ref to build the x86_64 test APK from (the shipped APK is arm-only, emulators are x86_64)"
+        default: "v1.3.3"
+        required: true
+      apk_url:
+        description: "Optional: test this APK URL instead of building one (must contain x86_64 libraries)"
+        default: ""
+        required: false
+      devices:
+        description: 'Device ids from tools/user-agents/personas.json, comma separated, or "all"'
+        default: "d01,d02"
+        required: true
+      personas:
+        description: 'Persona ids (comma separated) or "auto" to use the persona each device names'
+        default: "auto"
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: user-agent-tests-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Plan the matrix
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      count: ${{ steps.plan.outputs.count }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - id: plan
+        run: |
+          set -euo pipefail
+          python3 tools/user-agents/driver.py plan \
+            --config tools/user-agents/personas.json \
+            --devices "${{ inputs.devices }}" \
+            --personas "${{ inputs.personas }}" > /tmp/matrix.json
+          cat /tmp/matrix.json
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          m = json.load(open('/tmp/matrix.json'))
+          print('matrix=' + json.dumps(m, separators=(',', ':')))
+          print('count=' + str(len(m['include'])))
+          PY
+
+  build:
+    name: Build the x86_64 test APK
+    needs: plan
+    if: ${{ inputs.apk_url == '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install the Android platform this project compiles against
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" "platforms;android-37" >/dev/null 2>&1 \
+            || "$SDKMANAGER" --channel=3 "platforms;android-37" >/dev/null 2>&1 || true
+          "$SDKMANAGER" "build-tools;37.0.0" >/dev/null 2>&1 || true
+          "$SDKMANAGER" --list_installed | head -30
+      - name: Build release APK for x86_64
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease -PtestAbis=x86_64 --no-daemon -x lint --stacktrace
+      - name: Check the APK has x86_64 libraries
+        run: |
+          APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+          echo "APK=$APK"
+          unzip -l "$APK" | grep -E 'lib/' || true
+          unzip -l "$APK" | grep -q 'lib/x86_64/' || { echo "::error::the APK has no x86_64 libraries, it cannot run on the emulator"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phonedive-test-apk
+          path: android/app/build/outputs/apk/release/*.apk
+          retention-days: 7
+
+  test:
+    name: "${{ matrix.id }} · ${{ matrix.persona }}"
+    needs: [plan, build]
+    if: ${{ always() && needs.plan.result == 'success' && (needs.build.result == 'success' || inputs.apk_url != '') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      DEVICE_JSON: ${{ toJSON(matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install the pixel checks' dependency
+        run: python3 -m pip install --quiet pillow
+      - name: Download the built APK
+        if: ${{ inputs.apk_url == '' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: phonedive-test-apk
+          path: /tmp/apk-built
+      - name: Fetch the APK from a URL
+        if: ${{ inputs.apk_url != '' }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/apk
+          curl -fL --retry 3 -o /tmp/apk/test.apk "${{ inputs.apk_url }}"
+          ls -la /tmp/apk
+          unzip -l /tmp/apk/test.apk | grep -E 'lib/' | head || true
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -la /dev/kvm
+      - name: Run the persona on a real emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          avd-name: avd-${{ matrix.id }}
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot -memory ${{ matrix.ram_mb }}
+          script: |
+            set -x
+            printf '%s' "$DEVICE_JSON" > /tmp/device.json
+            if [ -n "${{ inputs.apk_url }}" ]; then APK=/tmp/apk/test.apk; else APK=$(ls /tmp/apk-built/*.apk | head -1); fi
+            echo "testing $APK"
+            python3 tools/user-agents/driver.py run \
+              --device /tmp/device.json \
+              --config tools/user-agents/personas.json \
+              --apk "$APK" \
+              --out out
+      - name: Always keep the logcat and the report
+        if: always()
+        run: |
+          mkdir -p out
+          adb logcat -d -v time > out/logcat-final.txt 2>/dev/null || true
+          adb shell dumpsys activity processes | grep -i phonedive > out/processes.txt 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: agent-tests-${{ matrix.id }}-${{ matrix.persona }}
+          path: out
+          retention-days: 14
+
+  report:
+    name: One table for every device
+    needs: [plan, test]
+    if: ${{ always() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      TESTED_APK: ${{ inputs.apk_url != '' && inputs.apk_url || format('{0} (built for x86_64)', inputs.ref) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python3 -m pip install --quiet pillow
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: agent-tests-*
+          path: results
+      - name: Build the combined report
+        run: |
+          set -euo pipefail
+          ls -R results | head -40
+          python3 tools/user-agents/driver.py aggregate \
+            --artifacts results --out results/report.md --json-out results/report.json
+          cat results/report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish results on the test-results branch
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B test-results
+          git add -A results
+          git commit -m "user-agent results: run ${{ github.run_id }} (${{ inputs.devices }})" || echo "nothing new"
+          git push --force origin test-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: agent-tests-report
+          path: results/report.md
+          retention-days: 30
