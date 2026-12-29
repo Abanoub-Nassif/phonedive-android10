@@ -130,8 +130,10 @@ class MainActivity : Activity() {
         return d
     }
     private var micBlocked = false
-    /** The OpenRouter credit was asked for once; a failure is not retried on every resume. */
-    private var creditWarmTried = false
+    private val refreshTick = android.os.Handler(android.os.Looper.getMainLooper())
+    private val refreshBurst = Runnable { runOnUiThread { refresh() } }
+    /** The key the OpenRouter credit was asked for, so a pasted key warms up but a render does not. */
+    private var creditWarmKey: String? = null
 
     private val d get() = resources.displayMetrics.density
     private fun dp(v: Float) = (v * d).toInt()
@@ -923,7 +925,12 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        AgentService.onStateChanged = { runOnUiThread { refresh() } }
+        // A burst of state changes used to rebuild ten sections per change; one rebuild 50ms after
+        // the last of them is enough.
+        AgentService.onStateChanged = {
+            refreshTick.removeCallbacks(refreshBurst)
+            refreshTick.postDelayed(refreshBurst, 50)
+        }
         // The memory file is read and parsed off the UI thread; the screen does not need it to draw.
         scope.launch { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { memory.load() } }
         continueRestriction()
@@ -2530,9 +2537,10 @@ class MainActivity : Activity() {
         }
         // One network call per session: renderProviders runs on every resume and every state change,
         // and the credit is not known until the call comes back.
-        if (!prefs.openrouterKey.isNullOrBlank() && OpenRouterStats.remainingCreditUsd == null && !creditWarmTried) {
-            creditWarmTried = true
-            val k = prefs.openrouterKey!!
+        val warmKey = prefs.openrouterKey
+        if (!warmKey.isNullOrBlank() && OpenRouterStats.remainingCreditUsd == null && creditWarmKey != warmKey) {
+            creditWarmKey = warmKey
+            val k = warmKey
             scope.launch {
                 OpenRouterPlanner(k, mainId).warm("")
                 if (OpenRouterStats.remainingCreditUsd != null && prefs.provider == "openrouter") renderProviders()

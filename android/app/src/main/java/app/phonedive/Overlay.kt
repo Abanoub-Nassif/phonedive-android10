@@ -861,6 +861,8 @@ class Overlay(private val svc: AgentService) {
         private val pillDirty = Rect()
         /** The area the ripples, trail, sparkles and cursor cover in the current frame. */
         private val animDirty = Rect()
+        /** The same area in the frame before, because an element can leave its own rect between frames. */
+        private val animPrev = Rect()
 
         /** Repaints only the capsule's own rectangle instead of the whole transparent screen. */
         fun invalidatePill() {
@@ -1129,6 +1131,11 @@ class Overlay(private val svc: AgentService) {
             }
 
             if (cx >= 0 && cursorAlpha > 0f) {
+                val cpad = dp(24f)
+                animDirty.union(
+                    (cx - cursorW - cpad).toInt(), (cy - cursorH - cpad).toInt(),
+                    (cx + cursorW + cpad).toInt(), (cy + cursorH + cpad).toInt()
+                )
                 if (now - lastMove > CURSOR_IDLE_MS) cursorAlpha = (cursorAlpha - 0.05f).coerceAtLeast(0f)
                 val flipX = if (cx + cursorW > width - dp(4f)) -1f else 1f
                 val bottomDive = if (cy + cursorH > height - dp(4f)) -75f else 0f
@@ -1201,8 +1208,19 @@ class Overlay(private val svc: AgentService) {
                 pill.drawInto(canvas, (pillAt[0] + pill.width).toFloat(), pillAt[1].toFloat())
             }
             if (again) {
-                // A cursor that has just faded needs one full frame; everything else has a rect.
-                if (animDirty.isEmpty) postInvalidateOnAnimation() else invalidate(animDirty)
+                // The previous frame's rect is repainted as well: the cursor can fly about 87px in one
+                // frame, and the new segment is entirely outside the rect computed after the last draw.
+                val dirty = Rect(animDirty)
+                if (!animPrev.isEmpty) dirty.union(animPrev)
+                animPrev.set(animDirty)
+                if (dirty.isEmpty) {
+                    postInvalidateOnAnimation()
+                } else {
+                    invalidate(dirty)
+                    // The capsule is drawn on the same canvas and its width, colour and alpha move
+                    // while it animates, so its own rect has to be repainted too.
+                    if (shown && pill.width > 0 && pill.animating()) canvasView.invalidatePill()
+                }
             }
         }
 
@@ -1293,6 +1311,9 @@ class Overlay(private val svc: AgentService) {
             super.onLayout(changed, left, top, right, bottom)
             canvasView.invalidatePill()
         }
+
+        /** True while the width, the colour or the alpha is still moving. */
+        fun animating(): Boolean = progress() < 1f || progress(tState) < 1f
 
         /** How wide the capsule is actually drawn (the text can be wider than its window). */
         fun drawnWidth(): Float = maxOf(fromW, toW, width.toFloat())

@@ -110,6 +110,7 @@ class MediaProjectionStream(private val context: Context) {
         return if (w >= h) longEdge to shortEdge else shortEdge to longEdge
     }
 
+    @Synchronized
     private fun drainLatest(reader: ImageReader) {
         if (stopped.get()) return
         val image = runCatching { reader.acquireLatestImage() }.getOrNull() ?: return
