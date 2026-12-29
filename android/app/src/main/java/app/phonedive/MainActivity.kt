@@ -252,7 +252,9 @@ class MainActivity : Activity() {
             setPadding(dp(11f), dp(11f), dp(11f), dp(11f))
             background = diveCardDrawable(d, 999f)
             applySkyElevation(3f)
-            layoutParams = LinearLayout.LayoutParams(dp(44f), dp(44f))
+            // The status pill already carries an end margin, but the gear needs its own: the two were
+            // touching on a 720px-wide screen in both languages.
+            layoutParams = LinearLayout.LayoutParams(dp(44f), dp(44f)).apply { marginStart = dp(8f) }
             setOnClickListener { setSettingsVisible(true) }
         }
         header.addView(settingsToggleBtn)
@@ -1332,14 +1334,18 @@ class MainActivity : Activity() {
 
     /** A marked screenshot of the Settings screen that the user sees next. */
     private fun LinearLayout.addGuidePicture(picture: Int, description: Int) {
+        // The screenshot is wider than the card on a 720px screen: FIT_CENTER scales the whole picture
+        // down to fit, where the old bounds kept its width and cut the right edge (Allow / Deny).
         addView(ImageView(this@MainActivity).apply {
             setImageResource(picture)
             adjustViewBounds = true
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setPadding(dp(6f), dp(6f), dp(6f), dp(6f))
             contentDescription = getString(description)
             background = rounded(Color.WHITE, 14f)
             foreground = rounded(Color.TRANSPARENT, 14f, strokeSubtle)
             clipToOutline = true
-        }, lp(bottom = 8))
+        }, lp(bottom = 14))
     }
 
     /** Called once the UI exists: forgets a build that is already installed and old downloads. */
