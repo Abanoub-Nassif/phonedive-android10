@@ -40,9 +40,8 @@ jobs:
       matrix: ${{ steps.plan.outputs.matrix }}
       count: ${{ steps.plan.outputs.count }}
     steps:
+      # The test scripts live on the default branch; only the APK comes from `ref`.
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.ref }}
       - id: plan
         run: |
           set -euo pipefail
@@ -111,8 +110,6 @@ jobs:
       DEVICE_JSON: ${{ toJSON(matrix) }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.ref }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -181,8 +178,6 @@ jobs:
       TESTED_APK: ${{ inputs.apk_url != '' && inputs.apk_url || format('{0} (built for x86_64)', inputs.ref) }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.ref }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
