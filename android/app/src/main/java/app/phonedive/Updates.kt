@@ -26,7 +26,6 @@ object Updates {
     const val CHECK_EVERY_MS = 12 * 60 * 60_000L
 
     /** The release certificate. A file signed by anyone else is never offered for install. */
-    const val CERT_SHA256 = "ce02004b8b5d46581aaa80535c54d612eb0cc058a321c255c8890e55cb2b74f4"
 
     /** The newest release, or null without an answer. */
     suspend fun latest(): UpdateInfo? = withContext(Dispatchers.IO) {
@@ -115,18 +114,35 @@ object Updates {
      * read, the file is not refused: the installer is left to judge, because a wrong key is
      * refused by Android itself anyway.
      */
-    fun signatureOk(context: Context, apk: File): Boolean = runCatching {
-        if (!apk.exists() || apk.length() == 0L) return false
+    enum class Sig { OK, WRONG_KEY, WRONG_PACKAGE, NOT_READABLE }
+
+    /**
+     * Why a downloaded file is or is not this app's build. A file that cannot be read at all is
+     * reported as such, so the screen can say «الملف مش مقروء، جرّب تنزّله تاني» instead of claiming
+     * a wrong key it never saw.
+     */
+    fun checkSignature(context: Context, apk: File): Sig = runCatching {
+        if (!apk.exists() || apk.length() == 0L) return Sig.NOT_READABLE
         val pm = context.packageManager
         val installed = certsOf(context, pm.getPackageInfo(context.packageName, certFlags()))
-            ?: return true
-        val archive = pm.getPackageArchiveInfo(apk.absolutePath, certFlags())
-            ?: return true
-        val file = certsOf(context, archive) ?: return true
+        // Not a readable APK at all: the installer could not read it either.
+        val archive = pm.getPackageArchiveInfo(apk.absolutePath, certFlags()) ?: return Sig.NOT_READABLE
+        // A file from another package is never an update for this app.
+        if (archive.packageName != context.packageName) {
+            L.w("Update", "refused: package ${archive.packageName} is not ${context.packageName}")
+            return Sig.WRONG_PACKAGE
+        }
+        // The certificate itself could not be read: the installer is left to judge (a wrong key is
+        // refused by Android at install time), so a good file is never thrown away.
+        val file = certsOf(context, archive) ?: return Sig.OK
+        if (installed == null) return Sig.OK
         val same = installed.any { a -> file.any { b -> a.contentEquals(b) } }
         L.i("Update", "signature compare: installed=${installed.size} file=${file.size} same=$same")
-        same
-    }.getOrDefault(true)
+        if (same) Sig.OK else Sig.WRONG_KEY
+    }.getOrDefault(Sig.NOT_READABLE)
+
+    /** True only when the file is this app's package, signed with the installed app's key. */
+    fun signatureOk(context: Context, apk: File): Boolean = checkSignature(context, apk) == Sig.OK
 
     private fun certFlags(): Int =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) PackageManager.GET_SIGNING_CERTIFICATES

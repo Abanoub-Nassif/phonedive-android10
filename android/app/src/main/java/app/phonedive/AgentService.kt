@@ -2,6 +2,7 @@ package app.phonedive
 
 import androidx.annotation.RequiresApi
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.accessibilityservice.InputMethod
 import android.content.BroadcastReceiver
 import android.content.ComponentName
@@ -193,9 +194,25 @@ class AgentService : AccessibilityService(), Voice.Listener {
     private var lastVolPressAt = 0L
     private var volPttActive = false
 
+    /**
+     * Key filtering is only switched on while the volume-key PTT option is enabled: a service that
+     * filters every hardware key in every app all the time is more reach than it needs.
+     */
+    fun applyKeyFiltering() {
+        runCatching {
+            val info = serviceInfo ?: return
+            val on = prefs.volumePtt
+            info.flags = if (on) info.flags or AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS
+            else info.flags and AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS.inv()
+            serviceInfo = info
+            L.i("Agent", "key filtering ${if (on) "on" else "off"}")
+        }
+    }
+
     override fun onServiceConnected() {
         L.init(filesDir)
         prefs = Prefs(this)
+        applyKeyFiltering()
         memory = Memory(this)
         rules = RulesStore(this)
         Journal.init(filesDir)
@@ -692,7 +709,11 @@ class AgentService : AccessibilityService(), Voice.Listener {
             }
             intent.getStringExtra("partial")?.let { agent.onSpeech(it, false, true) }
             intent.getStringExtra("say")?.let { agent.onSpeech(it, true, true) }
-            intent.getStringExtra("task")?.let { if (!sessionOn) startSession(listenNow = false); agent.handle(it) }
+            intent.getStringExtra("task")?.let {
+                if (!sessionOn) startSession(listenNow = false)
+                // The assistant, the widget and a voice note all arrive from the microphone.
+                agent.handle(it, spoken = true)
+            }
             if (intent.getBooleanExtra("stop", false)) agent.stopTask(spoken = false)
             // Speech-to-text test without a voice. "stt_pcm" logs the text only. "stt_pcm_run" also runs the request.
             intent.getStringExtra("stt_pcm")?.let { path -> wake.stop(); voice.testPcm(java.io.File(path), dry = true) }

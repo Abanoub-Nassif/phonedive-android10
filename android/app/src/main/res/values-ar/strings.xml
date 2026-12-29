@@ -462,6 +462,9 @@
     <string name="label_private_apps">تطبيقات خاصة (قراءة الشاشة مقفولة)</string>
     <string name="hint_private_apps">فون دايف مش بيقرا ولا بيصوّر التطبيقات دي، ومش بيبعتها للموديل.</string>
     <string name="btn_pick_private_apps">اختار التطبيقات الخاصة</string>
+    <string name="btn_add_bank_apps">ضيف تطبيقات البنوك والمحافظ</string>
+    <string name="bank_apps_none">مفيش تطبيق بنك متلاقي على الموبايل.</string>
+    <string name="bank_apps_added">اتضاف %1$d تطبيق للقائمة الخاصة.</string>
     <string name="btn_clear_log">امسح السجل</string>
     <string name="toast_log_cleared">السجل اتفضّى</string>
     <string name="label_bridge_token">توكن جسر Claude</string>
@@ -516,5 +519,9 @@
     <string name="capture_needs_share">أندرويد 10 محتاج مشاركة الشاشة عشان PhoneDive يشوفها. اضغط «مشاركة الشاشة» في الإعدادات.</string>
     <string name="update_resume">في تنزيل شغال بالفعل — بنعرضه.</string>
     <string name="update_bad_signature">الملف ده مش موقّع بمفتاح PhoneDive. اتمسح ومش هيتثبت.</string>
+    <string name="update_unreadable">الملف مش مقروء. نزّله تاني.</string>
+    <string name="install_tap_to_confirm">اضغط لتأكيد تثبيت التحديث</string>
     <string name="update_allow_install">اسمح لـ PhoneDive إنه يثبّت تطبيقات، وبعدها ارجع.</string>
+    <string name="confirm_blocked">فيه تطبيق تاني بيرسم فوق الكارت، فالضغطة ما اتحسبتش.</string>
+    <string name="rule_not_saved">القاعدة ما اتحفظتش: بتخص كود أو باسورد أو فلوس أو إجراء، ودول بيتقبلوا بس لما تكتبهم بإيدك.</string>
 </resources>

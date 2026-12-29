@@ -447,7 +447,10 @@ class MainActivity : Activity() {
         voiceCard.addView(ttsExtra, lp(bottom = 8))
 
         voiceCard.addView(divider(), lp(top = 4, bottom = 6))
-        voiceCard.addView(switchRow(getString(R.string.switch_volume_ptt), prefs.volumePtt) { prefs.volumePtt = it })
+        voiceCard.addView(switchRow(getString(R.string.switch_volume_ptt), prefs.volumePtt) {
+            prefs.volumePtt = it
+            AgentService.instance?.applyKeyFiltering()
+        })
         voiceCard.addView(switchRow(getString(R.string.switch_quiet_after_actions), prefs.quietAfterActions) { prefs.quietAfterActions = it })
         voiceCard.addView(mutedText(getString(R.string.hint_quiet_after_actions)), lp(bottom = 8))
         if (Build.VERSION.SDK_INT >= 33) {
@@ -474,6 +477,8 @@ class MainActivity : Activity() {
         privateAppsLabel = mutedText("")
         privacyCard.addView(privateAppsLabel, lp(bottom = 6))
         privacyCard.addView(setupLink(getString(R.string.btn_pick_private_apps)) { pickPrivateApps() }, lp(bottom = 4))
+        // The default list cannot know which bank or wallet is installed: the phone answers that.
+        privacyCard.addView(setupLink(getString(R.string.btn_add_bank_apps)) { addBankApps() }, lp(bottom = 4))
         privacyCard.addView(mutedText(getString(R.string.hint_private_apps)), lp(bottom = 10))
         privacyCard.addView(setupLink(getString(R.string.btn_clear_log)) {
             L.clear()
@@ -1358,10 +1363,7 @@ class MainActivity : Activity() {
         (sheet.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet))?.setBackgroundColor(Color.TRANSPARENT)
         sheet.show()
 
-        fun ready(file: File) {
-            // The installed build decides, by version code: a file that is not newer is never offered.
-            val fileCode = Updates.archiveVersionCode(this, file)
-            val nowCode = Updates.installedVersionCode(this)
+        fun readyChecked(file: File, fileCode: Long, nowCode: Long) {
             if (fileCode > 0 && nowCode > 0 && fileCode <= nowCode) {
                 runCatching { file.delete() }
                 Prefs(this).clearUpdate(info.version)
@@ -1380,14 +1382,31 @@ class MainActivity : Activity() {
             later.visibility = View.VISIBLE
         }
 
+        fun ready(file: File) {
+            // Both codes come off the archive and the package manager, so neither is read on the UI thread.
+            scope.launch {
+                val (fileCode, nowCode) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    Updates.archiveVersionCode(this@MainActivity, file) to
+                        Updates.installedVersionCode(this@MainActivity)
+                }
+                runOnUiThread { readyChecked(file, fileCode, nowCode) }
+            }
+        }
         // The disk decides first: a build already downloaded for this version opens straight to
         // «تثبيت الآن», and a half-downloaded one shows its progress instead of starting over.
         val existing = Updates.file(this, info.version)
         if (existing.exists() && existing.length() > 0 &&
-            (info.sizeBytes <= 0 || existing.length() == info.sizeBytes) && Updates.signatureOk(this, existing)
+            (info.sizeBytes <= 0 || existing.length() == info.sizeBytes)
         ) {
-            ready(existing)
-            return
+            // Parsing the archive (version code, then signature) is not UI-thread work, so the sheet
+            // opens now and switches to «تثبيت الآن» once the check comes back.
+            action.isEnabled = false
+            scope.launch {
+                val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    Updates.signatureOk(this@MainActivity, existing)
+                }
+                if (ok) runOnUiThread { ready(existing) } else runOnUiThread { action.isEnabled = true }
+            }
         }
         // The download lives outside this sheet (UpdateDownloader), the way his other apps run it:
         // leaving the screen does not stop it, and opening the sheet again attaches to the same job.
@@ -1406,7 +1425,28 @@ class MainActivity : Activity() {
                         status.text = getString(R.string.update_starting)
                     }
                     UpdateDownloader.Phase.READY -> st.file?.let { f ->
-                        if (Updates.signatureOk(this@MainActivity, f)) ready(f)
+                        scope.launch {
+                            val sig = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                Updates.checkSignature(this@MainActivity, f)
+                            }
+                            runOnUiThread {
+                                when (sig) {
+                                    Updates.Sig.WRONG_KEY -> {
+                                        bar.visibility = View.GONE
+                                        status.text = getString(R.string.update_bad_signature)
+                                        action.isEnabled = true
+                                        action.text = getString(R.string.update_retry)
+                                    }
+                                    Updates.Sig.NOT_READABLE, Updates.Sig.WRONG_PACKAGE -> {
+                                        bar.visibility = View.GONE
+                                        status.text = getString(R.string.update_unreadable)
+                                        action.isEnabled = true
+                                        action.text = getString(R.string.update_retry)
+                                    }
+                                    Updates.Sig.OK -> ready(f)
+                                }
+                            }
+                        }
                     }
                     UpdateDownloader.Phase.PAUSED -> {
                         bar.visibility = View.VISIBLE
@@ -1451,13 +1491,27 @@ class MainActivity : Activity() {
             startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
             return
         }
-        val uri = FileProvider.getUriForFile(this, "$packageName.files", file)
-        val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri, "application/vnd.android.package-archive")
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        runCatching { startActivity(intent) }.onFailure {
-            Toast.makeText(this, getString(R.string.update_failed), Toast.LENGTH_LONG).show()
+        // A session hands the file to the system installer alone. Only when the phone has no
+        // PackageInstaller session support does the intent path run, and then it is pinned to the
+        // installer package so no other app can receive the APK.
+        scope.launch {
+            val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                Install.system(this@MainActivity, file)
+            }
+            if (ok) return@launch
+            val pkg = Install.installerPackage(this@MainActivity) ?: run {
+                Toast.makeText(this@MainActivity, getString(R.string.update_failed), Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            val uri = FileProvider.getUriForFile(this@MainActivity, "$packageName.files", file)
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                setPackage(pkg)
+            }
+            runCatching { startActivity(intent) }.onFailure {
+                Toast.makeText(this@MainActivity, getString(R.string.update_failed), Toast.LENGTH_LONG).show()
+            }
         }
     }
 
@@ -1543,7 +1597,7 @@ class MainActivity : Activity() {
                     line,
                     edit = null,
                     delete = {
-                        Journal.remove(offset + i)
+                        Journal.removeLine(line)
                         renderRulesAndMemory()
                     },
                 ), lp(bottom = 4))
@@ -1589,7 +1643,10 @@ class MainActivity : Activity() {
                 val text = input.text?.toString()?.trim().orEmpty()
                 if (text.isNotEmpty()) {
                     val store = AgentService.instance?.rules
-                    if (rule == null) store?.add(text) else store?.update(rule.id, text)
+                    val saved = if (rule == null) store?.add(text) else store?.update(rule.id, text)
+                    if (store == null || saved == null) {
+                        Toast.makeText(this, getString(R.string.rule_not_saved), Toast.LENGTH_LONG).show()
+                    }
                     renderRulesAndMemory()
                 }
             }
@@ -2900,6 +2957,68 @@ class MainActivity : Activity() {
     private lateinit var privateAppsLabel: TextView
     private lateinit var rulesBox: LinearLayout
     private lateinit var memoryBox: LinearLayout
+
+    /**
+     * Adds every installed app whose own name says bank or wallet to the private list, so a bank app
+     * is covered before it is ever opened instead of after the user remembers to add it by hand.
+     */
+    private fun addBankApps() {
+        scope.launch {
+            val found = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { scanBankApps() }
+            if (found.isEmpty()) {
+                Toast.makeText(this@MainActivity, getString(R.string.bank_apps_none), Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            // He chooses which of them are private: nothing is added blind.
+            val checked = BooleanArray(found.size) { true }
+            AlertDialog.Builder(this@MainActivity, dialogTheme)
+                .setTitle(getString(R.string.btn_add_bank_apps))
+                .setMultiChoiceItems(found.map { it.second }.toTypedArray(), checked) { _, which, isChecked ->
+                    checked[which] = isChecked
+                }
+                .setPositiveButton(getString(R.string.btn_add)) { _, _ ->
+                    val picked = found.filterIndexed { i, _ -> checked[i] }.map { it.first.lowercase() }
+                    if (picked.isEmpty()) return@setPositiveButton
+                    val merged = (prefs.privateAppSet + picked).toSortedSet()
+                    prefs.privateApps = merged.joinToString(",")
+                    updatePrivateAppsLabel()
+                    Toast.makeText(this@MainActivity, getString(R.string.bank_apps_added, picked.size), Toast.LENGTH_LONG).show()
+                }
+                .setNegativeButton(getString(R.string.btn_cancel), null)
+                .show()
+        }
+    }
+
+    /**
+     * Installed apps whose name is a bank or a wallet, found by a whole word in the label or a package
+     * segment, so a game with "bank" inside a longer word is not swept in. Launcher apps only: that is
+     * what the user can open, and it is the query that keeps working under package visibility.
+     */
+    private fun scanBankApps(): List<Pair<String, String>> {
+        val words = listOf(
+            "بنك", "مصرف", "محفظة", "كاش", "bank", "wallet", "cash", "instapay", "fawry", "meeza",
+            "telda", "paymob", "masary", "dopay", "cib", "nbe", "qnb", "banque", "misr", "alexbank",
+            "adcb", "hsbc", "emirates nbd", "agricole", "aaib", "suez",
+        )
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        @Suppress("DEPRECATION")
+        val launchers = packageManager.queryIntentActivities(intent, 0)
+        return launchers.mapNotNull { ri ->
+            val pkg = ri.activityInfo.packageName
+            if (pkg == packageName) return@mapNotNull null
+            val label = runCatching { ri.loadLabel(packageManager).toString() }.getOrDefault(pkg)
+            val segments = pkg.lowercase().split('.', '_', '-')
+            val labelWords = label.lowercase().split(' ', '-', '_')
+            val hit = words.any { w ->
+                val wl = w.lowercase()
+                // A short word (cib, nbe, qnb) only matches whole, so "BMW" or "Amanda" is not a bank.
+                val whole = wl.length < 4
+                fun m(part: String) = if (whole) part == wl else (part == wl || part.startsWith(wl))
+                labelWords.any { m(it) } || segments.any { m(it) }
+            }
+            if (hit) pkg to label else null
+        }.distinctBy { it.first }.sortedBy { it.second }
+    }
 
     private fun updatePrivateAppsLabel() {
         val list = prefs.privateAppSet

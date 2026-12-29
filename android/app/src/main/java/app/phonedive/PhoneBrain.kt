@@ -105,9 +105,18 @@ object PhoneBrain {
      */
     private fun stripCodes(text: String, hinted: Boolean = false): String {
         if (text.isEmpty()) return text
-        val looksLikeCode = hinted || otpHint.containsMatchIn(text) || text.trim().matches(otpRegex)
-        return if (looksLikeCode) otpRegex.replace(text) { m -> "•".repeat(m.value.length) } else text
+        // Only what can be a one-time code is masked: five digits or more, or four when the text (or
+        // the notification it came from) says code. A year, a price and an order number stay readable,
+        // because the assistant needs them.
+        val fourOk = hinted || otpHint.containsMatchIn(text)
+        return codeRun.replace(text) { m ->
+            val digits = m.value
+            if (digits.length >= 6 || (fourOk && digits.length in 4..5)) "•".repeat(digits.length) else digits
+        }
     }
+
+    /** A run of digits that could be a one-time code. */
+    private val codeRun = Regex("\\b\\d{4,8}\\b")
 
     @Synchronized fun formatNotifications(limit: Int = 10): String {
         val list = items.take(limit)

@@ -331,10 +331,11 @@ class Overlay(private val svc: AgentService) {
         val uiRtl = Strings.isRtl(svc.prefs.appLanguage)
         val textRtl = Words.hasArabic(text)
         val (sw, sh) = svc.screen.size()
+        // The answer card carries a text field and a send button, and the keyboard is a window above it,
+        // which the system reports as partially obscured: filtering here would silently kill the send
+        // button. This card decides nothing dangerous, so the filter stays off it.
         val box = LinearLayout(svc).apply {
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-            // The yes/no card cannot be pressed through an overlay drawn on top of it.
-            filterTouchesWhenObscured = true
             layoutDirection = if (uiRtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
             orientation = LinearLayout.VERTICAL
             val pad = dp(14f).toInt()
@@ -496,6 +497,8 @@ class Overlay(private val svc: AgentService) {
         val (sw, _) = svc.screen.size()
         val box = LinearLayout(svc).apply {
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            // No touch filter here: this card only holds a text field and its send button, and the
+            // keyboard sits above it, which the system reports as an obscured window.
             orientation = LinearLayout.VERTICAL
             val pad = dp(14f).toInt()
             setPadding(pad, dp(12f).toInt(), pad, pad)
@@ -593,13 +596,26 @@ class Overlay(private val svc: AgentService) {
 
     // ---- Confirm Card (Skydive-style 6s auto-proceed countdown or manual explicit confirm for passwords) ----
 
-    fun showConfirm(question: String, yes: String, no: String, autoProceedSec: Int = 6) = main.post {
+    fun showConfirm(question: String, yes: String, no: String, autoProceedSec: Int = 0) = main.post {
         hideConfirmNow()
         val uiRes = Strings.of(svc, svc.prefs)
         val rtl = Words.hasArabic(question) || Strings.isRtl(svc.prefs.appLanguage)
         val isAuto = autoProceedSec > 0
-        val box = LinearLayout(svc).apply {
+        // A touch that arrives through a foreign overlay is dropped, and he is told why. No timer:
+        // the card waits as long as he needs, and only a real blocked touch cancels anything.
+        val box = object : LinearLayout(svc) {
+            override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+                // Filtering happens per child for a button, so the message is raised here, where every
+                // touch for the card passes before it reaches the button.
+                if (ev.flags and android.view.MotionEvent.FLAG_WINDOW_IS_OBSCURED != 0) {
+                    L.w("Overlay", "confirm touch blocked by an overlay above the card")
+                    svc.overlay.agentText(uiRes.getString(R.string.confirm_blocked), 6000)
+                }
+                return super.dispatchTouchEvent(ev)
+            }
+        }.apply {
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            filterTouchesWhenObscured = true
             orientation = LinearLayout.VERTICAL
             val pad = dp(16f).toInt(); setPadding(pad, pad, pad, dp(12f).toInt())
             background = GradientDrawable().apply {
@@ -640,6 +656,7 @@ class Overlay(private val svc: AgentService) {
 
         val row = LinearLayout(svc).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END }
         fun button(label: String, color: Int, answer: Boolean) = Button(svc).apply {
+            filterTouchesWhenObscured = true
             text = label; isAllCaps = false; textSize = 14.5f; setTypeface(typeface, Typeface.BOLD); setTextColor(Color.WHITE)
             background = GradientDrawable().apply { setColor(color); cornerRadius = dp(14f) }
             setOnClickListener { hideConfirm(); svc.agent.confirmTapped(answer) }

@@ -147,6 +147,13 @@ object UpdateDownloader {
                             part.copyTo(target, overwrite = true)
                             runCatching { part.delete() }
                         }
+                        if (Updates.checkSignature(context, target) != Updates.Sig.OK) {
+                            // A file that cannot be read is not a file we can install: drop it and let
+                            // the next attempt download it again.
+                            runCatching { target.delete() }
+                            lastError = context.getString(R.string.update_unreadable)
+                            continue
+                        }
                         if (Updates.signatureOk(context, target)) {
                             Prefs(context).clearUpdate(info.version)
                             publish(State(info.version, Phase.READY, 100, target.length(), total, target))
@@ -201,6 +208,17 @@ object UpdateDownloader {
                 val body = res.body ?: return context.getString(R.string.update_failed)
                 val remaining = body.contentLength()
                 val total = if (remaining > 0) remaining + if (append) have else 0 else info.sizeBytes
+                // A broken or hostile server must not be able to fill the phone's storage.
+                val cap = info.sizeBytes.takeIf { it > 0 } ?: 120L * 1024 * 1024
+                if (append) {
+                    val range = res.header("Content-Range").orEmpty()
+                    val start = range.substringAfter("bytes ", "").substringBefore('-').toLongOrNull()
+                    if (start != null && start != have) {
+                        L.w("Update", "resume mismatch: asked $have, server sent $start; starting over")
+                        runCatching { part.delete() }
+                        return context.getString(R.string.update_failed)
+                    }
+                }
                 notifyProgress(context, info.version, pctOf(if (append) have else 0, total))
                 RandomAccessFile(part, "rw").use { out ->
                     if (!append) out.setLength(0)
@@ -212,8 +230,13 @@ object UpdateDownloader {
                         while (true) {
                             val n = input.read(buf)
                             if (n <= 0) break
-                            out.write(buf, 0, n)
                             done += n
+                            if (done > cap) {
+                                L.w("Update", "download passed the $cap byte cap; stopped")
+                                runCatching { part.delete() }
+                                return context.getString(R.string.update_failed)
+                            }
+                            out.write(buf, 0, n)
                             if (done - lastPublish >= 512 * 1024) {
                                 lastPublish = done
                                 onProgress(done, total)

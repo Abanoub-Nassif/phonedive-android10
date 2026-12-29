@@ -462,6 +462,9 @@
     <string name="label_private_apps">Private apps (screen reading off)</string>
     <string name="hint_private_apps">PhoneDive never reads or photographs these apps, and never sends them to the model.</string>
     <string name="btn_pick_private_apps">Choose the private apps</string>
+    <string name="btn_add_bank_apps">Add banking and wallet apps</string>
+    <string name="bank_apps_none">No banking app was found on this phone.</string>
+    <string name="bank_apps_added">%1$d apps were added to the private list.</string>
     <string name="btn_clear_log">Clear the log</string>
     <string name="toast_log_cleared">The log is empty now</string>
     <string name="label_bridge_token">Claude bridge token</string>
@@ -516,5 +519,9 @@
     <string name="capture_needs_share">Android 10 needs screen sharing before PhoneDive can see the screen. Tap «Share screen» in Settings.</string>
     <string name="update_resume">A download is already running — showing it.</string>
     <string name="update_bad_signature">This file is not signed with PhoneDive\'s key. It was deleted and will not be installed.</string>
+    <string name="update_unreadable">The file could not be read. Download it again.</string>
+    <string name="install_tap_to_confirm">Tap to confirm the update install</string>
     <string name="update_allow_install">Allow PhoneDive to install apps, then come back.</string>
+    <string name="confirm_blocked">Another app is drawing over this card, so the tap was not accepted.</string>
+    <string name="rule_not_saved">That rule was not saved: it is about a code, a password, money or an action, and those are only accepted when you type them.</string>
 </resources>

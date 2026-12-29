@@ -230,7 +230,7 @@ class Agent(private val svc: AgentService) {
             return
         }
         logContent("heard (near=$nearField)", text)
-        handle(text)
+        handle(text, spoken = true)
     }
 
     /** Requests that wait for the end of the active task. */
@@ -314,6 +314,9 @@ class Agent(private val svc: AgentService) {
     /** The user's own sentence for the running task: typed text is taken from here, not from the model. */
     @Volatile var lastRequestText: String = ""
 
+    /** True when the current request came from the microphone, false when he typed it. */
+    @Volatile var lastRequestSpoken: Boolean = false
+
     /** The words of the task that is running now, so a late step never types an older request's words. */
     fun requestTextForTyping(): String = current?.text ?: lastRequestText
 
@@ -325,9 +328,10 @@ class Agent(private val svc: AgentService) {
         return if (parts.isEmpty()) "" else parts.joinToString("\n")
     }
 
-    fun handle(text: String) {
+    fun handle(text: String, spoken: Boolean = false) {
         if (!svc.sessionOn) return
         lastRequestText = text
+        lastRequestSpoken = spoken
         userArabic = when (prefs.languageMode) {
             "ar" -> true
             "en" -> false

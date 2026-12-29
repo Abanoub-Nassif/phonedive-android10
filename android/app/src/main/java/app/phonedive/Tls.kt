@@ -44,22 +44,26 @@ object Tls {
         Thread({
             runCatching {
                 // This socket only reads the chain for the log; it is never used for the real connection.
-                val recorder = object : X509TrustManager {
-                    override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) {}
-                    override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) {}
-                    override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
+                // The recording trust manager exists only in a debug build, so nothing that accepts any
+                // certificate is reachable from a shipped connection.
+                if (BuildConfig.DEBUG) {
+                    val recorder = object : X509TrustManager {
+                        override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) {}
+                        override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) {}
+                        override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
+                    }
+                    val ctx = SSLContext.getInstance("TLS")
+                    ctx.init(null, arrayOf<TrustManager>(recorder), null)
+                    val socket = ctx.socketFactory.createSocket() as SSLSocket
+                    socket.connect(InetSocketAddress(host, port), 8000)
+                    socket.startHandshake()
+                    socket.session.peerCertificates.forEachIndexed { i, cert ->
+                        val x = cert as X509Certificate
+                        L.w(TAG, "tls $host chain[$i] subject=${x.subjectX500Principal.name} " +
+                            "issuer=${x.issuerX500Principal.name} until=${x.notAfter}")
+                    }
+                    runCatching { socket.close() }
                 }
-                val ctx = SSLContext.getInstance("TLS")
-                ctx.init(null, arrayOf<TrustManager>(recorder), null)
-                val socket = ctx.socketFactory.createSocket() as SSLSocket
-                socket.connect(InetSocketAddress(host, port), 8000)
-                socket.startHandshake()
-                socket.session.peerCertificates.forEachIndexed { i, cert ->
-                    val x = cert as X509Certificate
-                    L.w(TAG, "tls $host chain[$i] subject=${x.subjectX500Principal.name} " +
-                        "issuer=${x.issuerX500Principal.name} until=${x.notAfter}")
-                }
-                runCatching { socket.close() }
             }.onFailure { e ->
                 L.w(TAG, "tls $host chain unreadable: ${e.javaClass.simpleName} ${e.message}")
             }
