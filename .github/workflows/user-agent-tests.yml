@@ -161,16 +161,10 @@ jobs:
           avd-name: avd-${{ matrix.id }}
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot -memory ${{ matrix.ram_mb }}
+          # android-emulator-runner runs every line of `script` in its own shell, so the
+          # driver call has to be a single line (no backslash continuations).
           script: |
-            set -x
-            printf '%s' "$DEVICE_JSON" > /tmp/device.json
-            if [ -n "${{ inputs.apk_url }}" ]; then APK=/tmp/apk/test.apk; else APK=$(ls /tmp/apk-built/*.apk | head -1); fi
-            echo "testing $APK"
-            python3 tools/user-agents/driver.py run \
-              --device /tmp/device.json \
-              --config tools/user-agents/personas.json \
-              --apk "$APK" \
-              --out out
+            printf '%s' "$DEVICE_JSON" > /tmp/device.json && APK=$(ls /tmp/apk-built/*.apk 2>/dev/null | head -1) && if [ -n "${{ inputs.apk_url }}" ]; then APK=/tmp/apk/test.apk; fi && echo "testing $APK on ${{ matrix.id }}" && python3 tools/user-agents/driver.py run --device /tmp/device.json --config tools/user-agents/personas.json --apk "$APK" --out out
       - name: Always keep the logcat and the report
         if: always()
         run: |
