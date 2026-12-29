@@ -317,7 +317,11 @@ class SpeedCheckActivity : Activity() {
         field.requestFocus()
         delay(350)
         val sample = "Best pizza 24/7 مرحبا 123"
-        val obs = svc.screen.tree(forceFresh = true)
+        // The tree walk and the gesture both belong off the main thread: on Main.immediate the numbers
+        // measure the frozen UI and the screen stops drawing.
+        val obs = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            svc.screen.tree(forceFresh = true)
+        }
         val t0 = SystemClock.uptimeMillis()
         val out = svc.executor.run(Cmd("type", text = sample, raw = "type \"$sample\""), obs)
         val ms = SystemClock.uptimeMillis() - t0

@@ -240,9 +240,10 @@ object UpdateDownloader {
                                 return context.getString(R.string.update_failed)
                             }
                             out.write(buf, 0, n)
-                            // Five percent, not every half megabyte: each publish writes prefs and
-                            // updates a notification.
-                            if (total <= 0 || done - lastPublish >= total / 20 || done - lastPublish >= 8L * 1024 * 1024) {
+                            // Five percent, or 8MB when the server sends no length: each publish writes
+                            // prefs and updates a notification, so it cannot be every chunk.
+                            val step = if (total > 0) minOf(total / 20, 8L * 1024 * 1024) else 8L * 1024 * 1024
+                            if (done - lastPublish >= step) {
                                 lastPublish = done
                                 onProgress(done, total)
                                 notifyProgress(context, info.version, pctOf(done, total))

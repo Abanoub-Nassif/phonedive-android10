@@ -80,10 +80,11 @@ class TapTestActivity : Activity() {
 
         setContentView(root)
 
-        root.postDelayed({ run() }, 900)
+        root.postDelayed(startRun, 900)
     }
 
     private lateinit var root: FrameLayout
+    private val startRun = Runnable { run() }
 
     private fun run() {
         val svc = AgentService.instance
@@ -123,7 +124,7 @@ class TapTestActivity : Activity() {
     }
 
     override fun onDestroy() {
-        root.removeCallbacks(null)
+        root.removeCallbacks(startRun)
         scope.cancel()
         super.onDestroy()
     }

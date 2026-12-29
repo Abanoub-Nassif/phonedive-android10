@@ -913,7 +913,8 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         AgentService.onStateChanged = { runOnUiThread { refresh() } }
-        memory.load()
+        // The memory file is read and parsed off the UI thread; the screen does not need it to draw.
+        scope.launch { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { memory.load() } }
         continueRestriction()
         refresh()
         checkForUpdate()
@@ -2648,11 +2649,15 @@ class MainActivity : Activity() {
         }
         container.addView(customBtn)
 
+        // Every keystroke used to rebuild the whole list; one rebuild 250ms after the last key is enough.
+        val searchTick = android.os.Handler(android.os.Looper.getMainLooper())
+        val applySearch = Runnable { renderFilterAndList() }
         searchField.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 query = s?.toString().orEmpty()
-                renderFilterAndList()
+                searchTick.removeCallbacks(applySearch)
+                searchTick.postDelayed(applySearch, 250)
             }
             override fun afterTextChanged(s: Editable?) {}
         })
