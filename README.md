@@ -2,6 +2,10 @@
   <img src="https://raw.githubusercontent.com/tamtom/phonedive/main/docs/assets/phonedive-banner.png" alt="PhoneDive: voice control for Android" width="100%" />
   <h3>Say it or type it. PhoneDive does it on your phone.</h3>
   <p>
+    <a href="https://github.com/Abanoub-Nassif/phonedive-android10/releases/latest"><img src="https://img.shields.io/badge/Android-Download%20APK-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download the latest APK" /></a>
+  </p>
+  <p>
+    <img src="https://img.shields.io/github/v/release/Abanoub-Nassif/phonedive-android10?style=flat-square&label=Android%20release&color=3DDC84" alt="Latest Android release" />
     <img src="https://img.shields.io/badge/Android-10%20or%20later-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 10 or later" />
     <img src="https://img.shields.io/badge/minSdk-29-3DDC84?style=flat-square" alt="minSdk 29" />
     <img src="https://img.shields.io/badge/ABI-armv7%20%2B%20arm64-3DDC84?style=flat-square" alt="armv7 and arm64" />
@@ -105,7 +109,7 @@ The iOS app in `ios/` is unchanged from the original, so this table describes th
 ### Android (Android 10–16 / API 29–36)
 
 #### Option A: Download Prebuilt APK
-1. Open **[Latest Release](https://github.com/Abanoub-Nassif/phonedive-android10/releases/latest)** on your Android phone and install `PhoneDive.apk`.
+1. Open **[Latest Release](https://github.com/Abanoub-Nassif/phonedive-android10/releases/latest)** on your Android phone and install `PhoneDive.apk`. It is signed with the project's release key, so every newer version installs over the previous one as an update, and your settings stay.
 2. Enable phone control, test one tap, then connect an assistant. Choose Type Only to skip microphone access.
 
 #### Option B: Build from Source
