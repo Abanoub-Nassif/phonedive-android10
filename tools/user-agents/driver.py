@@ -666,12 +666,17 @@ def run_persona(device, persona, cfg, out_dir, apk_path, fresh=True):
             f.write(xml or "")
         pid_after = (adb_shell("pidof %s" % PKG)[1] or "").strip()
 
-        findings = visual_checks(os.path.join(out_dir, shot_rel), nodes, dpi, screen_w, screen_h,
+        step_w, step_h = screen_w, screen_h
+        if shot_ok:
+            real_size = png_size(os.path.join(out_dir, shot_rel))
+            if real_size:
+                step_w, step_h = real_size
+        findings = visual_checks(os.path.join(out_dir, shot_rel), nodes, dpi, step_w, step_h,
                                  float(device.get("font_scale") or 1.0)) if shot_ok else []
         if not ok and not step.get("optional"):
             findings.append({"kind": "step_failed", "severity": "major",
                              "detail": "step %r could not be done: %s" % (label, detail)})
-        if pid_before and not pid_after:
+        if pid_before and not pid_after and step["act"] not in ("force_stop", "relaunch", "clear_data"):
             findings.append({"kind": "process_died", "severity": "critical",
                              "detail": "the app process was gone after this step"})
         if settle_ms > 3000:
