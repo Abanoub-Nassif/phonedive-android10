@@ -43,7 +43,7 @@
 
 | Home | AI providers | Provider settings |
 |---|---|---|
-| <img src="screenshot-home.jpg" width="240" /> | <img src="screenshot-providers.jpg" width="240" /> | <img src="screenshot-settings.jpg" width="240" /> |
+| <img src="screenshot-home.png" width="240" /> | <img src="screenshot-providers.png" width="240" /> | <img src="screenshot-settings.png" width="240" /> |
 
 <p align="center"><sub>From Abanoub's phone (Infinix HOT 9 Play, Android 10) on the latest 1.2.x build.</sub></p>
 
