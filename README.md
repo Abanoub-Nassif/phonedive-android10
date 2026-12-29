@@ -17,8 +17,10 @@ with the changes listed below. The original code is his.
 
 ## Source
 
-The full source of this build is in the repository: `android/` (the app), `bridge/` (the local
-Claude bridge), `docs/`, `tools/`. A snapshot is also attached as a zip on the releases page.
+The full source of this build (versionCode 28, versionName 1.2.6) is in
+`phonedive-1.2.6-source.zip` in this repository: `android/` (the app), `bridge/` (the local
+Claude bridge), `docs/`, `tools/`. Unzip it, then build with the steps below. It contains no
+signing keys and no secrets.
 
 ## Android versions
 
