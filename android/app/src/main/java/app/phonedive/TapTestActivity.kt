@@ -1,0 +1,126 @@
+package app.phonedive
+
+import android.app.Activity
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.os.SystemClock
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+/**
+ * On-device check that a tap lands where it was computed.
+ *
+ * Four targets sit at known distances from the four screen corners. For each one the service
+ * taps the centre of that target in screen pixels, and the target reports the real touch point
+ * it received (rawX/rawY). The card shows the requested point, the point that arrived, and the
+ * error in pixels, and the same numbers go to the log.
+ */
+class TapTestActivity : Activity() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val targets = ArrayList<Pair<String, View>>()
+    private val got = HashMap<String, FloatArray>()
+    private lateinit var result: TextView
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val root = FrameLayout(this).apply { setBackgroundColor(Color.parseColor("#0B1220")) }
+        fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
+
+        result = TextView(this).apply {
+            setTextColor(Color.WHITE)
+            textSize = 13f
+            setPadding(dp(16f), dp(16f), dp(16f), dp(16f))
+            gravity = Gravity.CENTER
+            text = "اختبار دقة الضغط…"
+        }
+        root.addView(result, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
+
+        fun target(name: String, gx: Int, gy: Int, left: Int, top: Int, right: Int, bottom: Int) {
+            val v = TextView(this).apply {
+                text = name
+                setTextColor(Color.WHITE)
+                textSize = 18f
+                gravity = Gravity.CENTER
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(16f).toFloat()
+                    setColor(Color.parseColor("#0B7BB8"))
+                }
+                setOnTouchListener { _, e ->
+                    if (e.actionMasked == MotionEvent.ACTION_DOWN) {
+                        got[name] = floatArrayOf(e.rawX, e.rawY, SystemClock.uptimeMillis().toFloat())
+                    }
+                    false
+                }
+            }
+            val lp = FrameLayout.LayoutParams(dp(96f), dp(96f), gx or gy)
+            lp.leftMargin = dp(left.toFloat()); lp.topMargin = dp(top.toFloat())
+            lp.rightMargin = dp(right.toFloat()); lp.bottomMargin = dp(bottom.toFloat())
+            root.addView(v, lp)
+            targets += name to v
+        }
+        // Known distances from the four corners, so a shifted or scaled mapping shows up at once.
+        target("A", Gravity.START, Gravity.TOP, 12, 12, 0, 0)
+        target("B", Gravity.END, Gravity.TOP, 0, 12, 12, 0)
+        target("C", Gravity.START, Gravity.BOTTOM, 12, 0, 0, 12)
+        target("D", Gravity.END, Gravity.BOTTOM, 0, 0, 12, 12)
+
+        setContentView(root)
+
+        root.postDelayed({ run() }, 900)
+    }
+
+    private fun run() {
+        val svc = AgentService.instance
+        if (svc == null || !svc.sessionOn) {
+            result.text = "شغّل التحكم أولًا (الوصولية) ثم أعد الاختبار."
+            L.i("TapTest", "aborted: accessibility service is not running")
+            return
+        }
+        scope.launch {
+            val lines = ArrayList<String>()
+            for ((name, v) in targets) {
+                got.remove(name)
+                val loc = IntArray(2).also { v.getLocationOnScreen(it) }
+                val x = loc[0] + v.width / 2f
+                val y = loc[1] + v.height / 2f
+                val ok = svc.executor.tapScreenPoint(x, y)
+                delay(320)
+                val hit = got[name]
+                val line = if (hit == null) {
+                    L.i("TapTest", "target $name requested=(${x.roundToInt()},${y.roundToInt()}) result=no touch arrived dispatched=$ok")
+                    "$name: لا شيء وصل — طُلب (${x.roundToInt()}, ${y.roundToInt()})"
+                } else {
+                    val dx = abs(hit[0] - x).roundToInt()
+                    val dy = abs(hit[1] - y).roundToInt()
+                    L.i(
+                        "TapTest",
+                        "target $name requested=(${x.roundToInt()},${y.roundToInt()}) " +
+                            "arrived=(${hit[0].roundToInt()},${hit[1].roundToInt()}) dx=$dx dy=$dy",
+                    )
+                    "$name: طُلب (${x.roundToInt()}, ${y.roundToInt()}) · وصل (${hit[0].roundToInt()}, ${hit[1].roundToInt()}) · فرق $dx/$dy"
+                }
+                lines += line
+            }
+            result.text = "اختبار دقة الضغط\n\n" + lines.joinToString("\n")
+        }
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
+    }
+}

@@ -50,6 +50,49 @@ class AgentService : AccessibilityService(), Voice.Listener {
     @Volatile var lastEventAt = 0L
     @Volatile var windowSerial = 0
     @Volatile var contentSerial = 0
+    /** The last keystroke the user made himself, so PhoneDive never adds text on top of his typing. */
+    @Volatile var userTypingAt = 0L
+    @Volatile var userTypingPkg = ""
+    /** The text PhoneDive itself just wrote, so its own write is not mistaken for the user typing. */
+    @Volatile var appWroteText: String? = null
+    @Volatile var appWroteAt = 0L
+
+    /** True while the user is typing in [pkg]: his characters are his, not a place to append to. */
+    fun userTypingIn(pkg: String, windowMs: Long = 2500L): Boolean =
+        SystemClock.uptimeMillis() - userTypingAt < windowMs &&
+            (userTypingPkg.isEmpty() || userTypingPkg == pkg)
+
+    /** True once the user has been told that reading the screen needs the screen-sharing grant. */
+    @Volatile private var captureNoteAt = 0L
+
+    /**
+     * Android 10 has no takeScreenshot(): without the screen-sharing grant there is no picture at
+     * all. The user is told once, in plain words, instead of watching the overlay blink for a
+     * capture that cannot happen.
+     */
+    fun noteCaptureNeedsShare() {
+        val now = SystemClock.uptimeMillis()
+        if (now - captureNoteAt < 10 * 60_000L) return
+        captureNoteAt = now
+        val res = Strings.of(this, prefs)
+        L.i("Screen", "capture impossible on API ${Build.VERSION.SDK_INT} without MediaProjection")
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            overlay.agentText(res.getString(R.string.capture_needs_share), 6000)
+        }
+    }
+
+    /** Records a text change as ours when it matches what PhoneDive just wrote. */
+    fun noteTextChanged(pkg: String, text: String) {
+        val ours = SystemClock.uptimeMillis() - appWroteAt < 1500L && text == appWroteText
+        if (ours) return
+        userTypingAt = SystemClock.uptimeMillis()
+        userTypingPkg = pkg
+    }
+
+    fun noteOwnWrite(text: String) {
+        appWroteText = text
+        appWroteAt = SystemClock.uptimeMillis()
+    }
     @Volatile var ownTouchUntil = 0L
     @Volatile var micHealthy = true
     @Volatile var voiceSessionActive = false
@@ -315,10 +358,12 @@ class AgentService : AccessibilityService(), Voice.Listener {
                 }
             }
             AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED -> {
+                val src = event.source
+                val txt = event.text.firstOrNull()?.toString().orEmpty()
+                // Any change PhoneDive did not write itself is the user's own typing.
+                noteTextChanged(pkg, txt)
                 if (memory.isRecording) {
-                    val src = event.source
                     if (src != null && !src.isPassword) {
-                        val txt = event.text.firstOrNull()?.toString().orEmpty()
                         val label = (src.hintText ?: src.contentDescription)?.toString().orEmpty()
                         memory.recordText(pkg, label, src.viewIdResourceName.orEmpty(), txt)
                     }

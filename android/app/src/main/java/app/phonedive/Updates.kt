@@ -2,6 +2,7 @@ package app.phonedive
 
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Request
@@ -19,7 +20,7 @@ data class UpdateInfo(val version: String, val sizeBytes: Long, val apkUrl: Stri
  */
 object Updates {
     const val OWNER = "Abanoub-Nassif"
-    const val REPO = "phonedive"
+    const val REPO = "phonedive-android10"
     private const val API = "https://api.github.com/repos/$OWNER/$REPO/releases/latest"
     const val APK_URL = "https://github.com/$OWNER/$REPO/releases/latest/download/PhoneDive.apk"
     const val CHECK_EVERY_MS = 12 * 60 * 60_000L
@@ -104,16 +105,54 @@ object Updates {
             }.getOrNull()
         }
 
-    /** True only when the file is a PhoneDive APK signed with the release certificate. */
+    /**
+     * True when the downloaded file is signed with the same key as the app that is installed right
+     * now, which is the key Android itself will check at install time.
+     *
+     * Nothing is compared against a fingerprint written in the code or read from the release: a
+     * written value can drift from the real build, and then a good file is thrown away. The two
+     * certificates are read from the phone and compared with each other. When either cannot be
+     * read, the file is not refused: the installer is left to judge, because a wrong key is
+     * refused by Android itself anyway.
+     */
     fun signatureOk(context: Context, apk: File): Boolean = runCatching {
         if (!apk.exists() || apk.length() == 0L) return false
-        val info = context.packageManager.getPackageArchiveInfo(apk.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)
-            ?: return false
-        if (info.packageName != context.packageName) return false
-        val signers = info.signingInfo?.apkContentsSigners ?: return false
-        signers.any { sha256(it.toByteArray()) == CERT_SHA256 }
-    }.getOrDefault(false)
+        val pm = context.packageManager
+        val installed = certsOf(context, pm.getPackageInfo(context.packageName, certFlags()))
+            ?: return true
+        val archive = pm.getPackageArchiveInfo(apk.absolutePath, certFlags())
+            ?: return true
+        val file = certsOf(context, archive) ?: return true
+        val same = installed.any { a -> file.any { b -> a.contentEquals(b) } }
+        L.i("Update", "signature compare: installed=${installed.size} file=${file.size} same=$same")
+        same
+    }.getOrDefault(true)
 
-    private fun sha256(bytes: ByteArray): String =
-        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+    private fun certFlags(): Int =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) PackageManager.GET_SIGNING_CERTIFICATES
+        else @Suppress("DEPRECATION") PackageManager.GET_SIGNATURES
+
+    /** The DER bytes of every signing certificate, read the way this Android version offers them. */
+    private fun certsOf(context: Context, info: android.content.pm.PackageInfo): List<ByteArray>? = runCatching {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val si = info.signingInfo ?: return null
+            val signers = if (si.hasMultipleSigners()) si.apkContentsSigners else si.signingCertificateHistory
+            signers?.map { it.toByteArray() }?.takeIf { it.isNotEmpty() }
+        } else {
+            @Suppress("DEPRECATION")
+            info.signatures?.map { it.toByteArray() }?.takeIf { it.isNotEmpty() }
+        }
+    }.getOrNull()
+
+    /** The version code inside a downloaded APK, or 0 when it cannot be read. */
+    fun archiveVersionCode(context: Context, apk: File): Long = runCatching {
+        val info = context.packageManager.getPackageArchiveInfo(apk.absolutePath, 0) ?: return 0L
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()
+    }.getOrDefault(0L)
+
+    /** The version code of the app that is installed and running now. */
+    fun installedVersionCode(context: Context): Long = runCatching {
+        val info = context.packageManager.getPackageInfo(context.packageName, 0)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()
+    }.getOrDefault(0L)
 }

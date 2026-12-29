@@ -65,6 +65,9 @@ class Observation(
 ) {
     var image: String? = null
     var somAnnotated: Boolean = false
+    /** The size of the JPEG the model actually sees, so its pixel numbers can be mapped back to the screen. */
+    var imageW = 0
+    var imageH = 0
     /** False on Android 10 without a screen-sharing grant: no picture is possible at all. */
     var imagesPossible: Boolean = true
 
@@ -444,6 +447,13 @@ class Screen(private val svc: AgentService) {
         if (svc.projectionStream.isActive) {
             svc.projectionStream.latestBitmap()?.let { return it }
         }
+        // On Android 10 there is no other way to take a picture: takeScreenshot() starts at 11.
+        // Nothing is hidden for a capture that cannot happen, because that is what made the pill
+        // blink for ~374 ms per attempt and still returned null.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            svc.noteCaptureNeedsShare()
+            return null
+        }
         var bmp: Bitmap? = null
         if (Build.VERSION.SDK_INT >= 34 && !allowSplit) {
             val win = runCatching { svc.windows }.getOrDefault(emptyList())
@@ -457,9 +467,12 @@ class Screen(private val svc: AgentService) {
         if (bmp == null) {
             // Android 11 allows one picture each second. Wait before PhoneDive's own panel is hidden.
             if (Build.VERSION.SDK_INT < 31) delay((lastShotAt + 1050 - SystemClock.uptimeMillis()).coerceAtLeast(0))
-            bmp = svc.overlay.hiddenWhile {
-                withTimeoutOrNull(timeoutMs) { shot() }
-                    ?: if (retryOnNull) { delay(340); withTimeoutOrNull(timeoutMs) { shot() } } else null
+            // One attempt inside the hidden window: a retry there would keep the screen hidden for nothing.
+            bmp = svc.overlay.hiddenWhile { withTimeoutOrNull(timeoutMs) { shot() } }
+            if (bmp == null && retryOnNull) {
+                // The overlay is back before the second try.
+                delay(340)
+                bmp = svc.overlay.hiddenWhile { withTimeoutOrNull(timeoutMs) { shot() } }
             }
         }
         return bmp
@@ -479,6 +492,15 @@ class Screen(private val svc: AgentService) {
         ) {
             return cachedImageBase64
         }
+        // No picture can be taken on this Android version without the screen-sharing grant:
+        // answer with the last picture (or none) and never blink the overlay for it.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R && !svc.projectionStream.isActive) {
+            svc.noteCaptureNeedsShare()
+            return cachedImageBase64
+        }
+        // A second attempt inside 400 ms cannot show anything new on this hardware.
+        val since = SystemClock.uptimeMillis() - lastShotAt
+        if (since in 0 until 400 && cachedImageBase64 != null && cachedImageBase64 != "null") return cachedImageBase64
         val isSplit = somFor?.splitPanes?.size?.let { it >= 2 } == true
         val bmp = captureRawBitmap(allowSplit = isSplit, timeoutMs = 1500, retryOnNull = true) ?: return null
         val encoded = withContext(Dispatchers.Default) { encode(bmp, maxDim, quality, somFor) }
@@ -558,6 +580,7 @@ class Screen(private val svc: AgentService) {
             mut
         } else scaled
         val bytes = ByteArrayOutputStream().also { outBmp.compress(Bitmap.CompressFormat.JPEG, quality, it) }.toByteArray()
+        somFor?.let { it.imageW = tw; it.imageH = th }
         if (outBmp !== bitmap) outBmp.recycle()
         bitmap.recycle()
         return Base64.encodeToString(bytes, Base64.NO_WRAP)
@@ -593,6 +616,37 @@ class Screen(private val svc: AgentService) {
 
     private fun clean(text: CharSequence?): String =
         (text?.toString() ?: "").replace(Regex("\\s+"), " ").trim().take(80)
+
+    /**
+     * The deepest visible node whose bounds contain (x, y), or null when nothing is there.
+     * A button that the app does not mark clickable is still a node here, so a tap can find
+     * its real clickable parent or child instead of being refused.
+     */
+    fun nodeAt(x: Int, y: Int): AccessibilityNodeInfo? {
+        var best: AccessibilityNodeInfo? = null
+        var bestArea = Long.MAX_VALUE
+        fun walk(n: AccessibilityNodeInfo, depth: Int) {
+            if (depth > 60) return
+            val r = runCatching { Rect().also(n::getBoundsInScreen) }.getOrNull() ?: return
+            if (r.isEmpty || !r.contains(x, y) || !runCatching { n.isVisibleToUser }.getOrDefault(false)) return
+            val area = r.width().toLong() * r.height()
+            if (area <= bestArea) { best = n; bestArea = area }
+            val count = runCatching { n.childCount }.getOrDefault(0)
+            for (i in 0 until count) {
+                val c = runCatching { n.getChild(i) }.getOrNull() ?: continue
+                walk(c, depth + 1)
+                // Never recycle here: the node handed back (and its parents) must stay usable by the caller.
+                // Recycling a node makes every later call on it throw "not a sealed instance".
+            }
+        }
+        runCatching {
+            for (w in svc.windows.sortedByDescending { it.layer }) {
+                if (w.type != AccessibilityWindowInfo.TYPE_APPLICATION && w.type != AccessibilityWindowInfo.TYPE_SYSTEM) continue
+                runCatching { w.root }.getOrNull()?.let { walk(it, 0) }
+            }
+        }
+        return best
+    }
 
     fun stillMatches(element: Element): Boolean {
         val node = element.node

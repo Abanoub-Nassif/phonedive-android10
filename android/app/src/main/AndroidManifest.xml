@@ -40,6 +40,10 @@
             </intent-filter>
         </activity>
 
+        <!-- On-device tap accuracy check: known targets, real touch points, logged error in pixels -->
+        <activity android:name=".TapTestActivity" android:exported="false"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"/>
+
         <!-- On-device local control & speed benchmark (no AI account or network) -->
         <activity android:name=".SpeedCheckActivity" android:exported="false"
             android:windowSoftInputMode="adjustResize"/>

@@ -19,8 +19,8 @@ android {
         applicationId = "app.phonedive"
         minSdk = 29
         targetSdk = 36
-        versionCode = 28
-        versionName = "1.2.6"
+        versionCode = 35
+        versionName = "1.3.3"
         // Phones only. The x86 libraries are for emulators and added more than 110 MB.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         buildConfigField("String", "SEED_GEMINI_KEY", "\"${localStr("phonedive.gemini.key")}\"")

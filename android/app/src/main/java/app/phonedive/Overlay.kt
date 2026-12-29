@@ -212,37 +212,50 @@ class Overlay(private val svc: AgentService) {
         val signature = "${screenW}x${bar}:${cut?.left},${cut?.top},${cut?.right},${cut?.bottom}"
         if (signature == placedFor) return@post
         placedFor = signature
-        var height = (bar - dp(2f).toInt()).coerceIn(dp(16f).toInt(), dp(30f).toInt())
-        var width = dp(PILL_H + 12f).toInt()
+        // The pill keeps its original size: it is docked, not shrunk.
+        val height = dp(PILL_H).toInt()
+        val width = dp(PILL_H + 12f).toInt()
         var x: Int
-        var y = dp(1f).toInt()
+        var y = 0
         val edge = dp(4f).toInt()
         val clock = dp(62f).toInt()
         val cutGap = dp(6f).toInt()
+        // A place he dragged it to wins, as long as it is still on this screen.
+        if (svc.prefs.pillMoved) {
+            val sx = svc.prefs.pillX
+            val sy = svc.prefs.pillY
+            val h = svc.screen.size().second
+            if (sx != Int.MIN_VALUE && sy != Int.MIN_VALUE &&
+                sx in 0..(screenW - width) && sy in 0..(h - height)
+            ) {
+                pill.compact = false
+                p.gravity = Gravity.TOP or Gravity.START
+                p.x = sx
+                p.y = sy
+                p.width = width
+                p.height = height
+                runCatching { wm.updateViewLayout(pill, p) }
+                canvasView.invalidatePill()
+                return@post
+            }
+            svc.prefs.pillMoved = false
+        }
         if (cut == null) {
             // No cutout on this phone: sit where the camera would be, clear of the icons.
             x = clock
         } else {
-            val leftRoom = cut.left - cutGap - clock
-            val rightRoom = screenW - cut.right - cutGap - clock
-            if (leftRoom >= dp(18f).toInt()) {
-                width = minOf(width, leftRoom)
-                height = minOf(height, maxOf(width, dp(16f).toInt()))
-                x = cut.left - cutGap - width
-            } else if (rightRoom >= dp(18f).toInt()) {
-                width = minOf(width, rightRoom)
-                height = minOf(height, maxOf(width, dp(16f).toInt()))
-                x = cut.right + cutGap
-            } else {
-                height = dp(26f).toInt()
-                width = dp(40f).toInt()
-                x = screenW - width - dp(8f).toInt()
-                y = bar + dp(2f).toInt()
+            val leftOfCamera = cut.left - cutGap - width
+            val rightOfCamera = cut.right + cutGap
+            x = when {
+                leftOfCamera >= edge -> leftOfCamera
+                rightOfCamera + width <= screenW - edge -> rightOfCamera
+                // No room beside the camera: drop just under the status bar, never over it.
+                else -> (screenW - width - dp(8f).toInt()).coerceAtLeast(edge)
             }
+            if (x != leftOfCamera && x != rightOfCamera) y = bar
         }
         pill.dockedHeight = height.toFloat()
-        // A narrow strip shows the state by shape and colour only; the word needs room it does not have.
-        pill.compact = width < dp(46f).toInt()
+        pill.compact = false
         p.gravity = Gravity.TOP or Gravity.START
         p.x = x.coerceIn(edge, (screenW - width - edge).coerceAtLeast(0))
         p.y = y
@@ -690,14 +703,19 @@ class Overlay(private val svc: AgentService) {
 
     fun hideConfirm() = main.post { hideConfirmNow() }
 
+    /**
+     * Hides PhoneDive's own windows for the length of one capture. Alpha, not visibility: one
+     * property change per window instead of a visibility flip that forces a full relayout.
+     * A capture that cannot happen never reaches this function (see Screen.captureRawBitmap).
+     */
     suspend fun <T> hiddenWhile(block: suspend () -> T): T {
         if (!shown) return block()
-        canvasView.visibility = View.INVISIBLE
-        pill.visibility = View.INVISIBLE
-        delay(34)
+        canvasView.alpha = 0f
+        pill.alpha = 0f
+        delay(24)
         try { return block() } finally {
-            canvasView.visibility = View.VISIBLE
-            pill.visibility = View.VISIBLE
+            canvasView.alpha = 1f
+            pill.alpha = 1f
         }
     }
 
@@ -1162,7 +1180,7 @@ class Overlay(private val svc: AgentService) {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = dp(2.4f); strokeCap = Paint.Cap.ROUND }
         private val label = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = dp(9.5f); isFakeBoldText = true; textAlign = Paint.Align.RIGHT }
-        private var downX = 0f; private var downY = 0f; private var startY = 0; private var downAt = 0L
+        private var downX = 0f; private var downY = 0f; private var startX = 0; private var startY = 0; private var downAt = 0L
         private var dragged = false; private var swipedLeft = false
         private val longPress = Runnable { if (!dragged && !swipedLeft) svc.endSession("pill long press") }
 
@@ -1330,22 +1348,31 @@ class Overlay(private val svc: AgentService) {
                 MotionEvent.ACTION_OUTSIDE -> { svc.agent.userTouched(); return false }
                 MotionEvent.ACTION_DOWN -> {
                     if (SystemClock.uptimeMillis() < svc.ownTouchUntil) return false
-                    downX = e.rawX; downY = e.rawY; startY = pillParams?.y ?: 0; downAt = SystemClock.uptimeMillis()
+                    downX = e.rawX; downY = e.rawY
+                    startX = pillParams?.x ?: 0
+                    startY = pillParams?.y ?: 0
+                    downAt = SystemClock.uptimeMillis()
                     dragged = false; swipedLeft = false
                     postDelayed(longPress, 950)
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    val dx = downX - e.rawX
-                    val dy = abs(e.rawY - downY)
-                    if (!dragged && dx > dp(34f) && dx > dy * 1.4f) {
+                    val left = downX - e.rawX          // swipe-left opens the command bar
+                    val moveX = e.rawX - downX
+                    val moveY = e.rawY - downY
+                    if (!dragged && !swipedLeft && left > dp(34f) && left > abs(moveY) * 1.4f) {
                         swipedLeft = true
                         removeCallbacks(longPress)
-                    } else if (!swipedLeft && dy > dp(10f)) {
+                    } else if (!swipedLeft && !dragged && (abs(moveX) > dp(6f) || abs(moveY) > dp(6f))) {
+                        // A real drag, in any direction. Small wobble on a tap stays a tap.
                         dragged = true
+                        draggedByUser = true
                         removeCallbacks(longPress)
+                    }
+                    if (dragged) {
                         pillParams?.let {
-                            draggedByUser = true
-                            it.y = (startY + (e.rawY - downY)).toInt()
+                            val (sw, sh) = svc.screen.size()
+                            it.x = (startX + moveX).toInt().coerceIn(0, (sw - it.width).coerceAtLeast(0))
+                            it.y = (startY + moveY).toInt().coerceIn(0, (sh - it.height).coerceAtLeast(0))
                             wm.updateViewLayout(this, it)
                             canvasView.invalidatePill()
                         }
@@ -1353,6 +1380,10 @@ class Overlay(private val svc: AgentService) {
                 }
                 MotionEvent.ACTION_UP -> {
                     removeCallbacks(longPress)
+                    if (dragged) {
+                        // He chose this place: keep it, even after a restart.
+                        pillParams?.let { svc.prefs.pillX = it.x; svc.prefs.pillY = it.y; svc.prefs.pillMoved = true }
+                    }
                     when {
                         swipedLeft -> toggleCommandBar()
                         !dragged && SystemClock.uptimeMillis() - downAt < 950 -> svc.agent.pillTapped()

@@ -431,6 +431,7 @@
     <string name="speedcheck_run">Run benchmark</string>
     <string name="speedcheck_done">Benchmark finished</string>
     <string name="speedcheck_open">Run local speed &amp; tap benchmark</string>
+    <string name="tap_test_open">Check tap accuracy (on this phone)</string>
     <string name="privacy_short_fmt">%1$s sees your screen while active.</string>
     <string name="action_settings">Settings</string>
     <string name="sheet_all_models">Browse all models…</string>
@@ -507,6 +508,13 @@
     <string name="update_install">Install now</string>
     <string name="update_retry">Try the download again</string>
     <string name="update_failed">The download did not finish. Try again.</string>
+    <string name="update_err_network">The connection dropped. Check your internet and try again.</string>
+    <string name="update_err_space">There is not enough free space on the phone.</string>
+    <string name="update_notify_title">Downloading update %1$s</string>
+    <string name="update_notify_done">Update %1$s is ready to install</string>
+    <string name="update_resume_btn">Continue the download</string>
+    <string name="capture_needs_share">Android 10 needs screen sharing before PhoneDive can see the screen. Tap «Share screen» in Settings.</string>
+    <string name="update_resume">A download is already running — showing it.</string>
     <string name="update_bad_signature">This file is not signed with PhoneDive\'s key. It was deleted and will not be installed.</string>
     <string name="update_allow_install">Allow PhoneDive to install apps, then come back.</string>
 </resources>

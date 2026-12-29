@@ -42,6 +42,10 @@ class Executor(private val svc: AgentService) {
     private var lastEdit: Pair<AccessibilityNodeInfo, FieldText>? = null
     /** Where PhoneDive left the caret, for the rich web editors that always report it at the start. */
     private var lastCaret: Pair<AccessibilityNodeInfo, FieldText>? = null
+    /** The last text PhoneDive wrote, so a repeated command can never type it twice. */
+    private var lastWrite: Write? = null
+
+    private data class Write(val where: String, val text: String, val at: Long)
 
     fun isPasswordInput(type: Int, vararg fieldCues: CharSequence?): Boolean =
         EditorSecurity.isSensitiveInputType(type, *fieldCues)
@@ -122,16 +126,76 @@ class Executor(private val svc: AgentService) {
     private fun refreshPoint(cmd: Cmd, obs: Observation): Pair<Float, Float>? {
         if (svc.windowSerial != obs.windowSerial || svc.screen.activeWindowId() != obs.windowId) return null
         if (cmd.ref == null && cmd.nums.size == 2) {
-            if (cmd.nums.any { it !in 0..1000 }) return null
-            return obs.pxX(cmd.nums[0]) to obs.pxY(cmd.nums[1])
+            val a = cmd.nums[0]
+            val b = cmd.nums[1]
+            if (a < 0 || b < 0) return null
+            // The numbers a model sends are either 0-1000 grid units or pixels read off the picture it
+            // was shown. Nothing is assumed: every reading is computed and the one that lands on a real
+            // control wins, so a pixel guess can no longer be stretched across the whole screen.
+            val grid = if (a <= 1000 && b <= 1000) obs.pxX(a) to obs.pxY(b) else null
+            val shot = if (obs.imageW > 0 && obs.imageH > 0) {
+                (a.toFloat() * obs.width / obs.imageW) to (b.toFloat() * obs.height / obs.imageH)
+            } else null
+            val raw = if (a <= obs.width && b <= obs.height) a.toFloat() to b.toFloat() else null
+            val candidates = listOfNotNull(
+                grid?.let { "grid" to it },
+                shot?.let { "shot" to it },
+                raw?.let { "screen-px" to it },
+            )
+            if (candidates.isEmpty()) {
+                logTap("refused", cmd, obs, "reason=numbers out of any range")
+                return null
+            }
+            fun onControl(p: Pair<Float, Float>) = obs.elements.any {
+                it.node.isVisibleToUser && it.node.isEnabled &&
+                    it.bounds.contains(p.first.toInt(), p.second.toInt())
+            }
+            val (space, chosen) = candidates.firstOrNull { onControl(it.second) } ?: candidates.first()
+            val hit = obs.elements
+                .filter { it.node.isVisibleToUser && it.node.isEnabled && it.bounds.contains(chosen.first.toInt(), chosen.second.toInt()) }
+                .minByOrNull { it.bounds.width().toLong() * it.bounds.height() }
+            if (hit != null) {
+                logTap("grid-resolved", cmd, obs,
+                    "space=$space chosen=(${chosen.first.toInt()},${chosen.second.toInt()}) " +
+                        "element=#${hit.id} bounds=${hit.bounds} point=(${hit.bounds.exactCenterX().toInt()},${hit.bounds.exactCenterY().toInt()})")
+                return hit.bounds.exactCenterX() to hit.bounds.exactCenterY()
+            }
+            // No listed control there: the point may sit on a label inside a real button.
+            val node = svc.screen.nodeAt(chosen.first.toInt(), chosen.second.toInt())
+            if (node == null) {
+                logTap("refused", cmd, obs, "space=$space chosen=(${chosen.first.toInt()},${chosen.second.toInt()}) reason=nothing on screen there")
+                return null
+            }
+            val target = pressableFor(node) ?: node
+            val r = Rect().also(target::getBoundsInScreen)
+            if (r.isEmpty) return null
+            logTap("node-at-point", cmd, obs,
+                "space=$space chosen=(${chosen.first.toInt()},${chosen.second.toInt()}) bounds=$r " +
+                    "point=(${r.exactCenterX().toInt()},${r.exactCenterY().toInt()})")
+            return r.exactCenterX() to r.exactCenterY()
         }
         val el = (if (cmd.ref != null) obs.element(cmd.ref) else obs.findByLabel(cmd.text.orEmpty())) ?: return null
         if (cmd.text != null && !el.label.trim().equals(cmd.text.trim(), true)) return null
-        if (!el.node.refresh() || !el.node.isEnabled || !el.node.isVisibleToUser) return null
-        val bounds = Rect().also(el.node::getBoundsInScreen)
+        // A node the framework has recycled throws on every read: that is a refusal, never a crash.
+        val bounds = runCatching {
+            if (!el.node.refresh() || !el.node.isEnabled || !el.node.isVisibleToUser) return null
+            Rect().also(el.node::getBoundsInScreen)
+        }.getOrNull() ?: return null
         if (bounds.isEmpty || !bounds.intersect(0, 0, obs.width, obs.height) || bounds != el.bounds) return null
         if (!svc.screen.stillMatches(el)) return null
+        logTap("element", cmd, obs, "element=#${el.id} bounds=$bounds point=(${bounds.exactCenterX().toInt()},${bounds.exactCenterY().toInt()})")
         return bounds.exactCenterX() to bounds.exactCenterY()
+    }
+
+    /** One line per tap in the log: the ask, the real bounds, the real screen, the point, the path. */
+    private fun logTap(stage: String, cmd: Cmd, obs: Observation, extra: String = "") {
+        val dm = svc.resources.displayMetrics
+        L.i(
+            "Tap",
+            "stage=$stage verb=${cmd.verb} nums=${cmd.nums} raw=\"${cmd.raw.take(80)}\" " +
+                "screen=${obs.width}x${obs.height} densityDpi=${dm.densityDpi} " +
+                "shot=${obs.imageW}x${obs.imageH} insets=0 scale=0 $extra",
+        )
     }
 
     private suspend fun pointer(cmd: Cmd, obs: Observation): Outcome {
@@ -146,6 +210,23 @@ class Executor(private val svc: AgentService) {
             point = refreshPoint(cmd, svc.screen.tree(forceFresh = true))
         }
         val wanted = cmd.text?.takeIf { it.isNotBlank() } ?: cmd.ref?.let { "#$it" } ?: cmd.verb
+        // A control the app does not mark clickable still has a real press: its own clickable
+        // child or wrapper. Try that before falling back to a plain gesture in its bounds.
+        if (cmd.verb == "tap") {
+            val node = runCatching { targetNode(cmd, obs) }.getOrNull()
+            if (node != null && !runCatching { node.isClickable }.getOrDefault(false)) {
+                val hit = press(node)
+                if (hit != null) {
+                    val r = runCatching { Rect().also { hit.getBoundsInScreen(it) } }.getOrNull()
+                    if (r != null && !r.isEmpty) {
+                        svc.overlay.cursorTo(r.exactCenterX(), r.exactCenterY(), press = true)
+                        svc.overlay.ripple(r.exactCenterX(), r.exactCenterY())
+                    }
+                    return Outcome(true, "tapped")
+                }
+                L.i("Executor", "no clickable child or parent for this node; using a gesture")
+            }
+        }
         val (x, y) = point ?: return Outcome(false, "could not find \"$wanted\" on this screen")
         // Zero-delay tap dispatch (Joyride pattern): cursor animates in parallel instead of stalling 60ms before every tap.
         svc.overlay.cursorTo(x, y, press = true)
@@ -160,6 +241,7 @@ class Executor(private val svc: AgentService) {
             else -> stroke(x, y, x, y, 45)
         }
         if (ok) svc.overlay.ripple(x, y)
+        if (ok) L.i("Executor", "tap via gesture at (${x.toInt()},${y.toInt()})")
         return Outcome(ok, if (ok) "${cmd.verb} done" else "${cmd.verb} failed")
     }
 
@@ -192,15 +274,69 @@ class Executor(private val svc: AgentService) {
         return Outcome(okMove, if (okMove) "dragged" else "drag failed")
     }
 
-    private fun clickable(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+    private fun clickable(node: AccessibilityNodeInfo): AccessibilityNodeInfo? = runCatching {
         var n: AccessibilityNodeInfo? = node
         var depth = 0
         while (n != null && depth < 8) {
-            if (n.isClickable) return n
+            if (n.isClickable) return@runCatching n
             n = n.parent; depth++
         }
-        return null
-    }
+        null
+    }.getOrNull()
+
+    /** A clickable node inside [node]: the icon or label that really carries the button's press. */
+    private fun clickableInside(node: AccessibilityNodeInfo, depth: Int = 0): AccessibilityNodeInfo? = runCatching {
+        if (depth > 6) return@runCatching null
+        for (i in 0 until node.childCount) {
+            val c = node.getChild(i) ?: continue
+            if (!c.isVisibleToUser) continue
+            if (c.isClickable && c.isEnabled) return@runCatching c
+            clickableInside(c, depth + 1)?.let { return@runCatching it }
+        }
+        null
+    }.getOrNull()
+
+    /**
+     * The node that actually takes a press for [node]: itself, a child, or a wrapper above it.
+     * Apps that build a button out of a plain text view inside a clickable row have no
+     * ACTION_CLICK on the text, so the press has to move to the node that does.
+     *
+     * Every read here is guarded: a node the framework has recycled throws
+     * IllegalStateException ("not a sealed instance") from getParent(), and that must cost a
+     * fallback gesture, never a crash.
+     */
+    private fun pressableFor(node: AccessibilityNodeInfo): AccessibilityNodeInfo? = runCatching {
+        runCatching { node.refresh() }
+        if (node.isClickable && node.isEnabled && node.isVisibleToUser) return@runCatching node
+        clickableInside(node)?.let { return@runCatching it }
+        var p = node.parent
+        var depth = 0
+        while (p != null && depth < 8) {
+            if (p.isClickable && p.isEnabled && p.isVisibleToUser) return@runCatching p
+            p = p.parent; depth++
+        }
+        null
+    }.getOrNull()
+
+    /** Presses [node] by accessibility click when the node itself cannot take a gesture. */
+    private fun press(node: AccessibilityNodeInfo): AccessibilityNodeInfo? = runCatching {
+        val target = pressableFor(node) ?: return@runCatching null
+        val where = if (target === node || node.isClickable) "self" else "relative"
+        val ok = target.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        if (!ok) return@runCatching null
+        L.i("Executor", "tap via click ($where) viewId=${target.viewIdResourceName.orEmpty()}")
+        target
+    }.getOrNull()
+
+    /** The node a command points at, from a ref, a label, or the guessed 0-1000 grid point. */
+    private fun targetNode(cmd: Cmd, obs: Observation): AccessibilityNodeInfo? = runCatching {
+        cmd.ref?.let { id -> return@runCatching obs.element(id)?.node }
+        cmd.text?.takeIf { it.isNotBlank() }?.let { label -> return@runCatching findElementByLabel(label, obs)?.node }
+        if (cmd.nums.size == 2) {
+            return@runCatching svc.screen.nodeAt(obs.pxX(cmd.nums[0]).toInt(), obs.pxY(cmd.nums[1]).toInt())
+        }
+        null
+    }.getOrNull()
 
     /** Region-aware safe scroll (subtracts keyboard, higher system layers, and SeekBars like Freedive's AgentGesture). */
     private suspend fun scroll(cmd: Cmd, obs: Observation): Outcome {
@@ -243,7 +379,7 @@ class Executor(private val svc: AgentService) {
         // Only the body is typed: no «الرسالة:» label, no wrapping quotes, no commentary.
         val fromModel = Compose.body(cmd.text ?: return Outcome(false, "nothing to type"))
         // The user's own words win: the model plans and picks the field, the characters come from the sentence.
-        val dictated = Dictation.extract(svc.agent.lastRequestText, Dictation.Kind.WRITE)
+        val dictated = Dictation.extract(svc.agent.requestTextForTyping(), Dictation.Kind.WRITE)
         val text = dictated ?: fromModel
         if (dictated != null && dictated != fromModel) L.d("Executor", "typed the user's words (${dictated.length} chars)")
         val targetEl: Element? = when {
@@ -257,6 +393,22 @@ class Executor(private val svc: AgentService) {
         if (node != null) {
             node.refresh()
             if (!node.isEditable) node = editableInside(node)
+        }
+        // His own typing is his: never add anything on top of a field he is editing right now.
+        if (node != null) {
+            val pkg = node.packageName?.toString().orEmpty()
+            if (svc.userTypingIn(pkg)) {
+                L.i("Executor", "type skipped: the user is typing in $pkg")
+                return Outcome(false, "the user is typing in this field; nothing was typed")
+            }
+            val where = writeKey(node)
+            val prev = lastWrite
+            if (prev != null && prev.where == where && prev.text == text &&
+                SystemClock.uptimeMillis() - prev.at < 10_000L
+            ) {
+                L.i("Executor", "type skipped: the same text was already typed here")
+                return Outcome(true, "already typed that text here; skipped the repeat")
+            }
         }
         // Focus target field first if needed.
         if (node != null && !node.isFocused) {
@@ -307,7 +459,9 @@ class Executor(private val svc: AgentService) {
                     conn.performContextMenuAction(android.R.id.selectAll)
                 }
                 conn.commitText(text, 1, null)
+                svc.noteOwnWrite(text)
                 node?.let {
+                    lastWrite = Write(writeKey(it), text, SystemClock.uptimeMillis())
                     val r = Rect().also(it::getBoundsInScreen)
                     if (!r.isEmpty) svc.overlay.cursorTo(r.exactCenterX(), r.exactCenterY(), press = false)
                 }
@@ -343,6 +497,8 @@ class Executor(private val svc: AgentService) {
         val args = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, finalText) }
         val ok = node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
         if (ok) {
+            svc.noteOwnWrite(finalText)
+            lastWrite = Write(writeKey(node), text, SystemClock.uptimeMillis())
             val end = Bundle().apply {
                 putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, caretPos)
                 putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, caretPos)
@@ -363,6 +519,8 @@ class Executor(private val svc: AgentService) {
             // Never claim success when the paste path cannot work on this Android version.
             if (!clip.ok) return Outcome(false, "the field refused the text (${clip.note})")
             if (node.performAction(AccessibilityNodeInfo.ACTION_PASTE)) {
+                svc.noteOwnWrite(text)
+                lastWrite = Write(writeKey(node), text, SystemClock.uptimeMillis())
                 if (shouldSubmit) {
                     delay(100)
                     return Outcome(true, "pasted and ${enter().note}")
@@ -436,6 +594,17 @@ class Executor(private val svc: AgentService) {
         if (k == "enter" || k == "search" || k == "go") return enter()
         if (Build.VERSION.SDK_INT < 33) return nodeKey(k)
         return Outcome(false, "no active keyboard connection for key \"$k\"")
+    }
+
+    /** A stable name for a field, so a repeat can be recognised without trusting node identity. */
+    private fun writeKey(node: AccessibilityNodeInfo): String {
+        val r = Rect().also { node.getBoundsInScreen(it) }
+        return listOf(
+            node.packageName?.toString().orEmpty(),
+            node.viewIdResourceName.orEmpty(),
+            node.className?.toString().orEmpty(),
+            "${r.left},${r.top},${r.right},${r.bottom}",
+        ).joinToString("|")
     }
 
     private fun rememberEdit(node: AccessibilityNodeInfo) {
@@ -843,6 +1012,9 @@ class Executor(private val svc: AgentService) {
             .build()
         return dispatch(d, 220, x, y)
     }
+
+    /** One tap at raw screen pixels: used by the on-device tap accuracy test. */
+    suspend fun tapScreenPoint(x: Float, y: Float): Boolean = stroke(x, y, x, y, 45)
 
     private suspend fun stroke(x1: Float, y1: Float, x2: Float, y2: Float, ms: Long): Boolean {
         val path = Path().apply { moveTo(x1, y1); if (x1 != x2 || y1 != y2) lineTo(x2, y2) }

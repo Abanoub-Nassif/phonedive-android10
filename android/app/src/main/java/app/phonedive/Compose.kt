@@ -16,8 +16,20 @@ object Compose {
         RegexOption.IGNORE_CASE,
     )
 
+    /** A first line that is only a label, with no colon after it. */
+    private val labelLine = Regex(
+        """^\s*(?:الرسالة|الرساله|النص|المحتوى|الرد|message|text|body|reply)\s*$""",
+        RegexOption.IGNORE_CASE,
+    )
+
     fun body(raw: String): String {
         var t = raw.trim()
+        // A bare «الرسالة» on its own first line is a label, not part of the message.
+        t.lines().firstOrNull()?.let { first ->
+            if (labelLine.matches(first) && t.lines().size > 1) {
+                t = t.lines().drop(1).joinToString("\n").trim()
+            }
+        }
         // A label, then possibly a "here is" line, then the body.
         repeat(3) {
             val before = t

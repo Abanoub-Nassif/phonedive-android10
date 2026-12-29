@@ -152,6 +152,8 @@ class MainActivity : Activity() {
         applyLightEdgeToEdge(this)
         prefs = Prefs(this)
         memory = Memory(this)
+        // A build that is already running, or one from an older version, never stays on the disk.
+        tidyUpdateFolder()
         chatGptAuth = ChatGptAuth(prefs)
         skydiveAuth = SkydiveAuth(prefs)
         showingSettings = savedInstanceState?.getBoolean(STATE_SHOWING_SETTINGS, false) ?: false
@@ -536,6 +538,9 @@ class MainActivity : Activity() {
         }, lp(bottom = 2))
         capCard.addView(setupLink(getString(R.string.speedcheck_open)) {
             startActivity(Intent(this, SpeedCheckActivity::class.java))
+        }, lp(bottom = 2))
+        capCard.addView(setupLink(getString(R.string.tap_test_open)) {
+            startActivity(Intent(this, TapTestActivity::class.java))
         }, lp(bottom = 2))
         capCard.addView(setupLink(getString(R.string.setup_help)) { showHelpDialog() }, lp(bottom = 8))
         val langField = cleanInput(getString(R.string.hint_speech_languages), prefs.languages)
@@ -1269,6 +1274,11 @@ class MainActivity : Activity() {
         }, lp(bottom = 8))
     }
 
+    /** Called once the UI exists: forgets a build that is already installed and old downloads. */
+    private fun tidyUpdateFolder() {
+        runCatching { UpdateDownloader.cleanup(this) }
+    }
+
     /** Asks GitHub for the newest version at most twice a day, or at once when the user asks. */
     private fun checkForUpdate(asked: Boolean = false) {
         val now = System.currentTimeMillis()
@@ -1349,6 +1359,18 @@ class MainActivity : Activity() {
         sheet.show()
 
         fun ready(file: File) {
+            // The installed build decides, by version code: a file that is not newer is never offered.
+            val fileCode = Updates.archiveVersionCode(this, file)
+            val nowCode = Updates.installedVersionCode(this)
+            if (fileCode > 0 && nowCode > 0 && fileCode <= nowCode) {
+                runCatching { file.delete() }
+                Prefs(this).clearUpdate(info.version)
+                status.text = getString(R.string.update_none)
+                bar.visibility = View.GONE
+                action.text = getString(R.string.update_download)
+                action.isEnabled = true
+                return
+            }
             bar.visibility = View.VISIBLE
             bar.setProgressCompat(100, false)
             status.text = getString(R.string.update_ready_fmt, info.version)
@@ -1358,32 +1380,66 @@ class MainActivity : Activity() {
             later.visibility = View.VISIBLE
         }
 
+        // The disk decides first: a build already downloaded for this version opens straight to
+        // «تثبيت الآن», and a half-downloaded one shows its progress instead of starting over.
         val existing = Updates.file(this, info.version)
-        if (existing.exists() && Updates.signatureOk(this, existing)) {
+        if (existing.exists() && existing.length() > 0 &&
+            (info.sizeBytes <= 0 || existing.length() == info.sizeBytes) && Updates.signatureOk(this, existing)
+        ) {
             ready(existing)
             return
         }
+        // The download lives outside this sheet (UpdateDownloader), the way his other apps run it:
+        // leaving the screen does not stop it, and opening the sheet again attaches to the same job.
+        val listener: (UpdateDownloader.State) -> Unit = { st ->
+            runOnUiThread {
+                when (st.phase) {
+                    UpdateDownloader.Phase.DOWNLOADING -> {
+                        bar.visibility = View.VISIBLE
+                        bar.setProgressCompat(st.pct, false)
+                        status.text = getString(R.string.update_progress_fmt, st.pct)
+                        action.isEnabled = false
+                    }
+                    UpdateDownloader.Phase.VERIFYING -> {
+                        bar.visibility = View.VISIBLE
+                        bar.setProgressCompat(100, false)
+                        status.text = getString(R.string.update_starting)
+                    }
+                    UpdateDownloader.Phase.READY -> st.file?.let { f ->
+                        if (Updates.signatureOk(this@MainActivity, f)) ready(f)
+                    }
+                    UpdateDownloader.Phase.PAUSED -> {
+                        bar.visibility = View.VISIBLE
+                        bar.setProgressCompat(st.pct, false)
+                        status.text = getString(R.string.update_progress_fmt, st.pct)
+                        action.isEnabled = true
+                        action.text = getString(R.string.update_resume_btn)
+                    }
+                    UpdateDownloader.Phase.FAILED -> {
+                        bar.visibility = View.GONE
+                        status.text = st.error ?: getString(R.string.update_failed)
+                        action.isEnabled = true
+                        action.text = getString(R.string.update_retry)
+                    }
+                    UpdateDownloader.Phase.IDLE -> {}
+                }
+            }
+        }
+        UpdateDownloader.listen(listener)
+        sheet.setOnDismissListener { UpdateDownloader.unlisten(listener) }
         action.text = getString(R.string.update_download)
         action.setOnClickListener {
             action.isEnabled = false
             bar.visibility = View.VISIBLE
             status.text = getString(R.string.update_starting)
-            scope.launch {
-                val file = Updates.download(this@MainActivity, info) { pct ->
-                    runOnUiThread {
-                        bar.setProgressCompat(pct, true)
-                        status.text = getString(R.string.update_progress_fmt, pct)
-                    }
-                }
-                if (file != null && Updates.signatureOk(this@MainActivity, file)) {
-                    ready(file)
-                } else {
-                    file?.delete()
-                    bar.visibility = View.GONE
-                    status.text = if (file == null) getString(R.string.update_failed) else getString(R.string.update_bad_signature)
-                    action.isEnabled = true
-                    action.text = getString(R.string.update_retry)
-                }
+            UpdateDownloader.start(this@MainActivity, info)
+        }
+        val live = UpdateDownloader.stateOf(this@MainActivity, info.version, info.sizeBytes)
+        if (live.phase != UpdateDownloader.Phase.IDLE) {
+            listener(live)
+            if (live.phase == UpdateDownloader.Phase.PAUSED) {
+                action.text = getString(R.string.update_resume_btn)
+                action.isEnabled = true
             }
         }
     }

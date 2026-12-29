@@ -35,6 +35,23 @@ object Http {
             .build()
     }
 
+
+    /**
+     * A 40 MB APK over a phone connection: a stalled socket must fail in seconds and be retried,
+     * never hang the screen forever. Redirects are followed (GitHub sends the asset to a CDN).
+     */
+    val download: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
+            .callTimeout(0, TimeUnit.MILLISECONDS)
+            .followRedirects(true)
+            .followSslRedirects(true)
+            .retryOnConnectionFailure(true)
+            .build()
+    }
+
     /** Short-timeout client for OAuth token exchange, JWKS verification, and model listing. */
     val auth: OkHttpClient by lazy {
         OkHttpClient.Builder()

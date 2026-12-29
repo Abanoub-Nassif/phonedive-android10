@@ -173,6 +173,11 @@ class Prefs(context: Context) {
     /** When true, skip all Yes/No confirmation dialogs and execute user commands directly. */
     var yoloMode: Boolean get() = bool("yolo_mode", false); set(v) = put("yolo_mode", v)
 
+    /** Where the user dragged the pill. Off-screen positions are discarded on the next show. */
+    var pillX: Int get() = int("pill_x", Int.MIN_VALUE); set(v) = put("pill_x", v)
+    var pillY: Int get() = int("pill_y", Int.MIN_VALUE); set(v) = put("pill_y", v)
+    var pillMoved: Boolean get() = bool("pill_moved", false); set(v) = put("pill_moved", v)
+
     /** Wall-clock time until which a session auto-resumes after vivo pauses Accessibility in Settings. */
     var resumeUntil: Long get() = long("resume_until", 0L); set(v) = put("resume_until", v)
     var verifiedTapMs: Long get() = sp.getLong("verified_tap_ms", -1L); set(v) = put("verified_tap_ms", v)
@@ -185,6 +190,20 @@ class Prefs(context: Context) {
     var dismissedBatteryTip: Boolean get() = bool("dismissed_battery_tip", false); set(v) = put("dismissed_battery_tip", v)
     var updateCheckedAt: Long get() = long("update_checked_at", 0L); set(v) = put("update_checked_at", v)
     var latestVersion: String get() = str("latest_version", ""); set(v) = put("latest_version", v)
+
+    /** The download of a version as it stands on the disk: bytes so far and the expected size. */
+    fun noteUpdate(version: String, got: Long, total: Long) {
+        put("upd_${version}_got", got)
+        put("upd_${version}_total", total)
+    }
+
+    fun updateGot(version: String): Long = long("upd_${version}_got", 0L)
+
+    fun updatesTotal(version: String): Long = long("upd_${version}_total", 0L)
+
+    fun clearUpdate(version: String) {
+        sp.edit().remove("upd_${version}_got").remove("upd_${version}_total").apply()
+    }
     /** The version that the user chose to install later. */
     var laterVersion: String get() = str("later_version", ""); set(v) = put("later_version", v)
     /** The time when the setup sent the user to the Accessibility settings. 0 = not waiting. */

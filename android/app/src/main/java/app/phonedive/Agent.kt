@@ -314,6 +314,9 @@ class Agent(private val svc: AgentService) {
     /** The user's own sentence for the running task: typed text is taken from here, not from the model. */
     @Volatile var lastRequestText: String = ""
 
+    /** The words of the task that is running now, so a late step never types an older request's words. */
+    fun requestTextForTyping(): String = current?.text ?: lastRequestText
+
     /** The user's rules and the rolling journal, capped, for the current request. */
     private fun memoryBlocks(request: String = lastRequestText): String {
         val parts = ArrayList<String>()
@@ -1044,12 +1047,19 @@ class Agent(private val svc: AgentService) {
                     }
                 }
                 // Loop breaker: never execute identical mutating command twice on identical screen fingerprint!
-                if (cmd.mutating && !task.attempted.add(current.fingerprint to cmd.raw) && previousBatchCmd == null) {
+                // A repeated type/replace is the one case that must be blocked even inside one batch: typing the
+                // same text twice appends it to the field, which is how an extra part appeared while he typed.
+                val attemptKey = current.fingerprint to cmd.raw
+                val alreadyTried = attemptKey in task.attempted
+                if (cmd.mutating && alreadyTried &&
+                    (previousBatchCmd == null || cmd.verb == "type" || cmd.verb == "replace" || cmd.verb == "type_enter")
+                ) {
                     log("loop blocked: ${cmd.verb} already ran on this screen")
                     task.log += "${cmd.raw} -> skipped (already tried on unchanged screen)"
                     task.lookNext = true
                     break
                 }
+                if (cmd.mutating) task.attempted.add(attemptKey)
                 if (tFirstAct == 0L) tFirstAct = SystemClock.uptimeMillis()
                 val result = execute(cmd, current, task)
                 if (result != null) { end = result; break }

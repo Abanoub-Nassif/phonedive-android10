@@ -671,6 +671,7 @@ class SkydiveClient(
         framePumpJob?.cancel()
         framePumpJob = scope.launch {
             var lastCaptureMs = 0L
+            var misses = 0
             while (isActive && active && !closed) {
                 if (scrolling) {
                     delay(40)
@@ -692,9 +693,13 @@ class SkydiveClient(
                 val bmp = svc.screen.captureBitmapClean(targetWidth = targetW, targetHeight = targetH)
                 lastCaptureMs = SystemClock.uptimeMillis()
                 if (bmp == null) {
-                    delay(120)
+                    // No picture is possible right now (Android 10 without the screen-sharing grant,
+                    // or a private app). Back off instead of hammering a capture that cannot happen.
+                    misses++
+                    delay(if (misses >= 2) 1500L else 200L)
                     continue
                 }
+                misses = 0
                 try {
                     val scaled = bmp
                     try {
