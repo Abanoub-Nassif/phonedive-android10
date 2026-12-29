@@ -1399,10 +1399,19 @@ class Overlay(private val svc: AgentService) {
                     removeCallbacks(longPress)
                     if (dragged) {
                         // He chose this place: keep it, even after a restart. A nudge under 20dp is
-                        // not a choice, so it is not written.
+                        // not a choice, so the pill goes back where it was instead of sitting
+                        // somewhere that is not saved.
                         val moved = abs(e.rawX - downX) + abs(e.rawY - downY)
-                        if (moved > dp(20f)) pillParams?.let {
-                            svc.prefs.pillX = it.x; svc.prefs.pillY = it.y; svc.prefs.pillMoved = true
+                        if (moved > dp(20f)) {
+                            pillParams?.let {
+                                svc.prefs.pillX = it.x; svc.prefs.pillY = it.y; svc.prefs.pillMoved = true
+                            }
+                        } else {
+                            pillParams?.let {
+                                it.x = startX; it.y = startY
+                                wm.updateViewLayout(this, it)
+                                canvasView.invalidatePill()
+                            }
                         }
                     }
                     when {

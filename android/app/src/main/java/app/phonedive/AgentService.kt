@@ -56,6 +56,7 @@ class AgentService : AccessibilityService(), Voice.Listener {
     @Volatile var userTypingPkg = ""
     /** The text PhoneDive itself just wrote, so its own write is not mistaken for the user typing. */
     @Volatile var appWroteText: String? = null
+    @Volatile var appWrotePkg: String? = null
     @Volatile var appWroteAt = 0L
 
     /** True while the user is typing in [pkg]: his characters are his, not a place to append to. */
@@ -86,8 +87,9 @@ class AgentService : AccessibilityService(), Voice.Listener {
     fun noteTextChanged(pkg: String, text: String) {
         // What PhoneDive wrote, plus anything typed on top of it, is still ours inside the window.
         val wrote = appWroteText
-        val same = wrote != null && (text == wrote || text.startsWith(wrote) || wrote.startsWith(text))
-        val ours = SystemClock.uptimeMillis() - appWroteAt < 1200L && same
+        // Growth from our own text is ours; a deletion is his. A change in another app is his too.
+        val same = wrote != null && (text == wrote || text.startsWith(wrote))
+        val ours = SystemClock.uptimeMillis() - appWroteAt < 1200L && same && pkg == appWrotePkg
         if (ours) return
         userTypingAt = SystemClock.uptimeMillis()
         userTypingPkg = pkg
@@ -95,6 +97,7 @@ class AgentService : AccessibilityService(), Voice.Listener {
 
     fun noteOwnWrite(text: String) {
         appWroteText = text
+        appWrotePkg = userTypingPkg
         appWroteAt = SystemClock.uptimeMillis()
     }
     @Volatile var ownTouchUntil = 0L

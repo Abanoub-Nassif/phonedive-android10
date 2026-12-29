@@ -137,11 +137,12 @@ class Executor(private val svc: AgentService) {
                 (a.toFloat() * obs.width / obs.imageW) to (b.toFloat() * obs.height / obs.imageH)
             } else null
             val raw = if (a <= obs.width && b <= obs.height) a.toFloat() to b.toFloat() else null
-            // The reading the model was shown the picture in is the most literal one, so it is tried
-            // first: a screenshot pixel, then the 0-1000 grid, then a raw screen pixel.
+            // The prompt asks the model for 0-1000 grid coordinates, so the grid reading is tried
+            // first: on a 720px-wide screen a grid number below 720 also fits as a screenshot pixel,
+            // and that reading would land somewhere else entirely.
             val candidates = listOfNotNull(
-                shot?.let { "shot" to it },
                 grid?.let { "grid" to it },
+                shot?.let { "shot" to it },
                 raw?.let { "screen-px" to it },
             )
             if (candidates.isEmpty()) {
@@ -221,7 +222,9 @@ class Executor(private val svc: AgentService) {
         val wanted = cmd.text?.takeIf { it.isNotBlank() } ?: cmd.ref?.let { "#$it" } ?: cmd.verb
         // A control the app does not mark clickable still has a real press: its own clickable
         // child or wrapper. Try that before falling back to a plain gesture in its bounds.
-        if (cmd.verb == "tap") {
+        // Only a named control gets the wrapper shortcut. A tap given as numbers has a resolved point
+        // already, and jumping to a node would ignore it.
+        if (cmd.verb == "tap" && (cmd.ref != null || !cmd.text.isNullOrBlank())) {
             val node = runCatching { targetNode(cmd, obs) }.getOrNull()
             if (node != null && !runCatching { node.isClickable }.getOrDefault(false)) {
                 val hit = press(node)

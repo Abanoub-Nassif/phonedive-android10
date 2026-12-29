@@ -731,6 +731,7 @@ class MainActivity : Activity() {
             return
         }
         if (svc.sessionOn) {
+            pendingRequest = null
             svc.endSession("hub")
             refresh()
             return
@@ -819,6 +820,8 @@ class MainActivity : Activity() {
             if (!granted || data == null) {
                 android.util.Log.w("PhoneDive", "screen sharing not granted (result=$resultCode, data=${data != null})")
                 Toast.makeText(this, R.string.share_cancelled, Toast.LENGTH_LONG).show()
+                // Refusing the share finishes the request too: it must not run inside a later session.
+                pendingRequest = null
                 updateProjectionStatus()
                 return
             }
@@ -834,7 +837,7 @@ class MainActivity : Activity() {
                 refresh()
                 return
             }
-            pendingRequest = request.text
+            request.text?.let { pendingRequest = it }
             svc.startSession(listenNow = request.voice && prefs.micMode != "type", projectionIntent = data)
             moveTaskToBack(true)
             deliverPending(svc)
