@@ -80,6 +80,22 @@ jobs:
             || "$SDKMANAGER" --channel=3 "platforms;android-37" >/dev/null 2>&1 || true
           "$SDKMANAGER" "build-tools;37.0.0" >/dev/null 2>&1 || true
           "$SDKMANAGER" --list_installed | head -30
+      - name: Point the build at x86_64 only (the ref may predate -PtestAbis)
+        working-directory: android
+        run: |
+          python3 - <<'PY'
+          import re, pathlib
+          p = pathlib.Path('app/build.gradle.kts')
+          s = p.read_text()
+          if 'testAbis' in s:
+              print('this ref already supports -PtestAbis')
+              raise SystemExit(0)
+          s2, n = re.subn(r'abiFilters\s*\+=\s*listOf\([^)]*\)', 'abiFilters += listOf("x86_64")', s)
+          if n != 1:
+              raise SystemExit('could not find the abiFilters line in %s' % p)
+          p.write_text(s2)
+          print('patched abiFilters to x86_64 for this test build only')
+          PY
       - name: Build release APK for x86_64
         working-directory: android
         run: |
@@ -183,16 +199,18 @@ jobs:
           python-version: "3.11"
       - run: python3 -m pip install --quiet pillow
       - uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           pattern: agent-tests-*
           path: results
       - name: Build the combined report
         run: |
           set -euo pipefail
-          ls -R results | head -40
+          mkdir -p results
+          ls -R results | head -40 || true
           python3 tools/user-agents/driver.py aggregate \
             --artifacts results --out results/report.md --json-out results/report.json
-          cat results/report.md >> "$GITHUB_STEP_SUMMARY"
+          cat results/report.md >> "$GITHUB_STEP_SUMMARY" || true
       - name: Publish results on the test-results branch
         continue-on-error: true
         run: |
