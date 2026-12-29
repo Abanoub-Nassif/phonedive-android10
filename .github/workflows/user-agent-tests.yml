@@ -28,10 +28,6 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: user-agent-tests-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
   plan:
     name: Plan the matrix
