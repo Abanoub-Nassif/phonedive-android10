@@ -1,0 +1,898 @@
+{
+  "_comment": "PhoneDive user-agent tests. devices = one emulator profile each; personas = the person the agent plays. Labels are matched in both Arabic and English, so the same persona runs on an Arabic RTL phone and on an English one.",
+  "devices": [
+    {
+      "id": "d01",
+      "label": "بيبو 720×1600 عربي",
+      "os": "Android 10",
+      "api": 29,
+      "target": "default",
+      "profile": "pixel_2",
+      "size": "720x1600",
+      "dpi": 240,
+      "locale": "ar-EG",
+      "font_scale": 1.15,
+      "ram_mb": 2048,
+      "persona": "first-run"
+    },
+    {
+      "id": "d02",
+      "label": "أصغر شاشة 480×800 عربي",
+      "os": "Android 10",
+      "api": 29,
+      "target": "default",
+      "profile": "pixel_2",
+      "size": "480x800",
+      "dpi": 160,
+      "locale": "ar-EG",
+      "font_scale": 1.15,
+      "ram_mb": 2048,
+      "persona": "big-font"
+    },
+    {
+      "id": "d03",
+      "label": "1080×1920 إنجليزي",
+      "os": "Android 11",
+      "api": 30,
+      "target": "default",
+      "profile": "pixel_2",
+      "size": "1080x1920",
+      "dpi": 480,
+      "locale": "en-US",
+      "font_scale": 1.15,
+      "ram_mb": 2048,
+      "persona": "finder"
+    },
+    {
+      "id": "d04",
+      "label": "1080×2400 عربي خط 200%",
+      "os": "Android 12",
+      "api": 31,
+      "target": "default",
+      "profile": "pixel_2",
+      "size": "1080x2400",
+      "dpi": 480,
+      "locale": "ar-EG",
+      "font_scale": 2.0,
+      "ram_mb": 2048,
+      "persona": "huge-font"
+    },
+    {
+      "id": "d05",
+      "label": "تابلت 800×1280 عربي",
+      "os": "Android 12L",
+      "api": 32,
+      "target": "default",
+      "profile": "pixel_2",
+      "size": "800x1280",
+      "dpi": 160,
+      "locale": "ar-EG",
+      "font_scale": 1.15,
+      "ram_mb": 2048,
+      "persona": "tablet"
+    },
+    {
+      "id": "d06",
+      "label": "1080×2340 إنجليزي بيكسر الحاجات",
+      "os": "Android 13",
+      "api": 33,
+      "target": "default",
+      "profile": "pixel_2",
+      "size": "1080x2340",
+      "dpi": 320,
+      "locale": "en-US",
+      "font_scale": 1.15,
+      "ram_mb": 2048,
+      "persona": "stress"
+    },
+    {
+      "id": "d07",
+      "label": "1440×3120 عربي إعدادات",
+      "os": "Android 14",
+      "api": 34,
+      "target": "default",
+      "profile": "pixel_2",
+      "size": "1440x3120",
+      "dpi": 560,
+      "locale": "ar-EG",
+      "font_scale": 1.15,
+      "ram_mb": 2048,
+      "persona": "settings"
+    },
+    {
+      "id": "d08",
+      "label": "1080×2400 عربي خانة الأوامر",
+      "os": "Android 15",
+      "api": 35,
+      "target": "default",
+      "profile": "pixel_2",
+      "size": "1080x2400",
+      "dpi": 320,
+      "locale": "ar-EG",
+      "font_scale": 1.15,
+      "ram_mb": 2048,
+      "persona": "finder"
+    },
+    {
+      "id": "d09",
+      "label": "1080×1920 إنجليزي خروج ودخول",
+      "os": "Android 16",
+      "api": 36,
+      "target": "default",
+      "profile": "pixel_2",
+      "size": "1080x1920",
+      "dpi": 480,
+      "locale": "en-US",
+      "font_scale": 1.15,
+      "ram_mb": 2048,
+      "persona": "exit-return"
+    },
+    {
+      "id": "d10",
+      "label": "720×1600 إنجليزي دوران الشاشة",
+      "os": "Android 10",
+      "api": 29,
+      "target": "default",
+      "profile": "pixel_2",
+      "size": "720x1600",
+      "dpi": 240,
+      "locale": "en-US",
+      "font_scale": 1.15,
+      "ram_mb": 2048,
+      "persona": "rotate"
+    }
+  ],
+  "personas": {
+    "first-run": {
+      "name_ar": "مستخدم أول مرة",
+      "name_en": "First-time user",
+      "steps": [
+        {
+          "act": "launch",
+          "label": "open-app"
+        },
+        {
+          "act": "assert_text",
+          "label": "home-shown",
+          "any": [
+            "Ready when you are",
+            "جاهز متى ما أردت",
+            "Set up PhoneDive",
+            "إعداد PhoneDive",
+            "Start Diving",
+            "ابدأ التحكم"
+          ]
+        },
+        {
+          "act": "tap",
+          "label": "allow-mic-button",
+          "clickable": true,
+          "optional": true,
+          "any": [
+            "Allow microphone",
+            "السماح بالميكروفون"
+          ]
+        },
+        {
+          "act": "allow_dialogs",
+          "label": "mic-system-dialog"
+        },
+        {
+          "act": "tap",
+          "label": "open-a11y-settings",
+          "clickable": true,
+          "optional": true,
+          "any": [
+            "Open Accessibility settings",
+            "فتح إعدادات إمكانية الوصول",
+            "Enable Controls",
+            "تفعيل التحكم"
+          ]
+        },
+        {
+          "act": "accessibility",
+          "label": "turn-on-phone-control",
+          "fallback_adb": true
+        },
+        {
+          "act": "back",
+          "label": "back-to-app"
+        },
+        {
+          "act": "wait",
+          "seconds": 2,
+          "label": "let-app-resume"
+        },
+        {
+          "act": "tap",
+          "label": "focus-command-box",
+          "cls": "EditText",
+          "optional": true
+        },
+        {
+          "act": "type",
+          "label": "type-a-command",
+          "text": "battery"
+        },
+        {
+          "act": "tap",
+          "label": "press-run",
+          "clickable": true,
+          "optional": true,
+          "any": [
+            "Run",
+            "تشغيل"
+          ]
+        },
+        {
+          "act": "allow_dialogs",
+          "label": "screen-share-dialog"
+        },
+        {
+          "act": "wait",
+          "seconds": 4,
+          "label": "wait-for-answer"
+        },
+        {
+          "act": "assert_text",
+          "label": "answer-or-session-visible",
+          "optional": true,
+          "any": [
+            "%",
+            "Battery",
+            "البطارية",
+            "PhoneDive is live",
+            "PhoneDive يعمل الآن",
+            "Active",
+            "نشط"
+          ]
+        },
+        {
+          "act": "home",
+          "label": "leave-app"
+        },
+        {
+          "act": "relaunch",
+          "label": "come-back"
+        }
+      ]
+    },
+    "big-font": {
+      "name_ar": "مستخدم بخط كبير",
+      "name_en": "Large-font user",
+      "steps": [
+        {
+          "act": "launch",
+          "label": "open-app"
+        },
+        {
+          "act": "assert_text",
+          "label": "home-shown",
+          "any": [
+            "Ready when you are",
+            "جاهز متى ما أردت",
+            "Set up PhoneDive",
+            "إعداد PhoneDive"
+          ]
+        },
+        {
+          "act": "swipe",
+          "label": "scroll-home",
+          "coords": [
+            240,
+            700,
+            240,
+            300
+          ]
+        },
+        {
+          "act": "swipe",
+          "label": "scroll-home-back",
+          "coords": [
+            240,
+            300,
+            240,
+            700
+          ]
+        },
+        {
+          "act": "tap",
+          "label": "open-settings",
+          "clickable": true,
+          "optional": true,
+          "any": [
+            "Settings",
+            "الإعدادات"
+          ]
+        },
+        {
+          "act": "swipe",
+          "label": "scroll-settings",
+          "coords": [
+            240,
+            700,
+            240,
+            250
+          ]
+        },
+        {
+          "act": "swipe",
+          "label": "scroll-settings-more",
+          "coords": [
+            240,
+            700,
+            240,
+            250
+          ]
+        },
+        {
+          "act": "swipe",
+          "label": "scroll-settings-up",
+          "coords": [
+            240,
+            250,
+            240,
+            700
+          ]
+        },
+        {
+          "act": "tap",
+          "label": "close-settings",
+          "clickable": true,
+          "optional": true,
+          "any": [
+            "Done",
+            "تم"
+          ]
+        },
+        {
+          "act": "assert_text",
+          "label": "home-again",
+          "optional": true,
+          "any": [
+            "Ready when you are",
+            "جاهز متى ما أردت",
+            "Start Diving",
+            "ابدأ التحكم"
+          ]
+        }
+      ]
+    },
+    "huge-font": {
+      "name_ar": "مستخدم بخط 200%",
+      "name_en": "Very large font (200%)",
+      "steps": [
+        {
+          "act": "launch",
+          "label": "open-app"
+        },
+        {
+          "act": "assert_text",
+          "label": "home-shown",
+          "any": [
+            "Ready when you are",
+            "جاهز متى ما أردت",
+            "Set up PhoneDive",
+            "إعداد PhoneDive"
+          ]
+        },
+        {
+          "act": "tap",
+          "label": "open-settings",
+          "clickable": true,
+          "optional": true,
+          "any": [
+            "Settings",
+            "الإعدادات"
+          ]
+        },
+        {
+          "act": "swipe",
+          "label": "scroll-settings",
+          "coords": [
+            540,
+            1800,
+            540,
+            600
+          ]
+        },
+        {
+          "act": "swipe",
+          "label": "scroll-settings-more",
+          "coords": [
+            540,
+            1800,
+            540,
+            600
+          ]
+        },
+        {
+          "act": "tap",
+          "label": "close-settings",
+          "clickable": true,
+          "optional": true,
+          "any": [
+            "Done",
+            "تم"
+          ]
+        },
+        {
+          "act": "tap",
+          "label": "focus-command-box",
+          "cls": "EditText",
+          "optional": true
+        },
+        {
+          "act": "type",
+          "label": "type-a-command",
+          "text": "battery"
+        },
+        {
+          "act": "tap",
+          "label": "press-run",
+          "clickable": true,
+          "optional": true,
+          "any": [
+            "Run",
+            "تشغيل"
+          ]
+        },
+        {
+          "act": "allow_dialogs",
+          "label": "any-system-dialog"
+        },
+        {
+          "act": "wait",
+          "seconds": 3,
+          "label": "wait"
+        }
+      ]
+    },
+    "finder": {
+      "name_ar": "مستخدم بيدور على حاجة",
+      "name_en": "User with a request",
+      "steps": [
+        {
+          "act": "launch",
+          "label": "open-app"
+        },
+        {
+          "act": "accessibility",
+          "label": "turn-on-phone-control",
+          "fallback_adb": true
+        },
+        {
+          "act": "back",
+          "label": "back-to-app"
+        },
+        {
+          "act": "wait",
+          "seconds": 2,
+          "label": "let-app-resume"
+        },
+        {
+          "act": "tap",
+          "label": "focus-command-box",
+          "cls": "EditText",
+          "optional": true
+        },
+        {
+          "act": "type",
+          "label": "type-request",
+          "text": "open settings"
+        },
+        {
+          "act": "tap",
+          "label": "press-run",
+          "clickable": true,
+          "optional": true,
+          "any": [
+            "Run",
+            "تشغيل"
+          ]
+        },
+        {
+          "act": "allow_dialogs",
+          "label": "screen-share-dialog"
+        },
+        {
+          "act": "wait",
+          "seconds": 5,
+          "label": "wait-for-action"
+        },
+        {
+          "act": "assert_text",
+          "label": "something-happened",
+          "optional": true,
+          "any": [
+            "Settings",
+            "الإعدادات",
+            "Search settings",
+            "البحث في الإعدادات",
+            "Network",
+            "الشبكة"
+          ]
+        },
+        {
+          "act": "back",
+          "label": "come-back"
+        },
+        {
+          "act": "relaunch",
+          "label": "reopen-app"
+        }
+      ]
+    },
+    "stress": {
+      "name_ar": "مستخدم بيكسر الحاجات",
+      "name_en": "User who breaks things",
+      "steps": [
+        {
+          "act": "launch",
+          "label": "open-app"
+        },
+        {
+          "act": "tap_repeat",
+          "label": "tap-start-diving-fast",
+          "times": 5,
+          "gap": 0.15,
+          "clickable": true,
+          "any": [
+            "Start Diving",
+            "ابدأ التحكم",
+            "Enable Controls",
+            "تفعيل التحكم"
+          ]
+        },
+        {
+          "act": "allow_dialogs",
+          "label": "any-dialog"
+        },
+        {
+          "act": "back",
+          "label": "back-1"
+        },
+        {
+          "act": "back",
+          "label": "back-2"
+        },
+        {
+          "act": "back",
+          "label": "back-3"
+        },
+        {
+          "act": "force_stop",
+          "label": "kill-app"
+        },
+        {
+          "act": "relaunch",
+          "label": "open-again"
+        },
+        {
+          "act": "assert_text",
+          "label": "app-alive",
+          "any": [
+            "PhoneDive",
+            "Ready when you are",
+            "جاهز متى ما أردت",
+            "Set up PhoneDive",
+            "إعداد PhoneDive"
+          ]
+        },
+        {
+          "act": "tap_repeat",
+          "label": "tap-settings-fast",
+          "times": 4,
+          "gap": 0.12,
+          "clickable": true,
+          "any": [
+            "Settings",
+            "الإعدادات"
+          ]
+        },
+        {
+          "act": "back",
+          "label": "back-out"
+        },
+        {
+          "act": "rotate",
+          "to": 1,
+          "label": "landscape"
+        },
+        {
+          "act": "rotate",
+          "to": 0,
+          "label": "portrait"
+        },
+        {
+          "act": "assert_text",
+          "label": "still-alive",
+          "any": [
+            "PhoneDive",
+            "Ready when you are",
+            "جاهز متى ما أردت"
+          ]
+        }
+      ]
+    },
+    "settings": {
+      "name_ar": "مستخدم بيغيّر في الإعدادات",
+      "name_en": "Settings changer",
+      "steps": [
+        {
+          "act": "launch",
+          "label": "open-app"
+        },
+        {
+          "act": "tap",
+          "label": "open-settings",
+          "clickable": true,
+          "optional": true,
+          "any": [
+            "Settings",
+            "الإعدادات"
+          ]
+        },
+        {
+          "act": "swipe",
+          "label": "scroll-1",
+          "coords": [
+            700,
+            2200,
+            700,
+            900
+          ]
+        },
+        {
+          "act": "swipe",
+          "label": "scroll-2",
+          "coords": [
+            700,
+            2200,
+            700,
+            900
+          ]
+        },
+        {
+          "act": "swipe",
+          "label": "scroll-back",
+          "coords": [
+            700,
+            900,
+            700,
+            2200
+          ]
+        },
+        {
+          "act": "tap",
+          "label": "tap-visible-control",
+          "clickable": true,
+          "optional": true,
+          "any": [
+            "App language",
+            "لغة التطبيق",
+            "Arabic",
+            "العربية",
+            "English",
+            "الإنجليزية",
+            "Type Only",
+            "الكتابة فقط"
+          ]
+        },
+        {
+          "act": "wait",
+          "seconds": 2,
+          "label": "let-it-settle"
+        },
+        {
+          "act": "back",
+          "label": "leave-screen"
+        },
+        {
+          "act": "tap",
+          "label": "close-settings",
+          "clickable": true,
+          "optional": true,
+          "any": [
+            "Done",
+            "تم"
+          ]
+        },
+        {
+          "act": "assert_text",
+          "label": "home-again",
+          "optional": true,
+          "any": [
+            "Ready when you are",
+            "جاهز متى ما أردت",
+            "Start Diving",
+            "ابدأ التحكم"
+          ]
+        }
+      ]
+    },
+    "tablet": {
+      "name_ar": "تابلت",
+      "name_en": "Tablet",
+      "steps": [
+        {
+          "act": "launch",
+          "label": "open-app"
+        },
+        {
+          "act": "assert_text",
+          "label": "home-shown",
+          "any": [
+            "Ready when you are",
+            "جاهز متى ما أردت",
+            "Set up PhoneDive",
+            "إعداد PhoneDive"
+          ]
+        },
+        {
+          "act": "tap",
+          "label": "open-settings",
+          "clickable": true,
+          "optional": true,
+          "any": [
+            "Settings",
+            "الإعدادات"
+          ]
+        },
+        {
+          "act": "swipe",
+          "label": "scroll-settings",
+          "coords": [
+            400,
+            1100,
+            400,
+            400
+          ]
+        },
+        {
+          "act": "tap",
+          "label": "close-settings",
+          "clickable": true,
+          "optional": true,
+          "any": [
+            "Done",
+            "تم"
+          ]
+        },
+        {
+          "act": "rotate",
+          "to": 1,
+          "label": "landscape"
+        },
+        {
+          "act": "rotate",
+          "to": 0,
+          "label": "portrait"
+        }
+      ]
+    },
+    "rotate": {
+      "name_ar": "مستخدم بيدوّر الشاشة",
+      "name_en": "Screen rotator",
+      "steps": [
+        {
+          "act": "launch",
+          "label": "open-app"
+        },
+        {
+          "act": "rotate",
+          "to": 1,
+          "label": "landscape"
+        },
+        {
+          "act": "wait",
+          "seconds": 2,
+          "label": "settle-landscape"
+        },
+        {
+          "act": "tap",
+          "label": "settings-in-landscape",
+          "clickable": true,
+          "optional": true,
+          "any": [
+            "Settings",
+            "الإعدادات"
+          ]
+        },
+        {
+          "act": "tap",
+          "label": "close-settings",
+          "clickable": true,
+          "optional": true,
+          "any": [
+            "Done",
+            "تم"
+          ]
+        },
+        {
+          "act": "rotate",
+          "to": 0,
+          "label": "portrait"
+        },
+        {
+          "act": "wait",
+          "seconds": 2,
+          "label": "settle-portrait"
+        },
+        {
+          "act": "assert_text",
+          "label": "still-home",
+          "optional": true,
+          "any": [
+            "Ready when you are",
+            "جاهز متى ما أردت",
+            "Start Diving",
+            "ابدأ التحكم"
+          ]
+        }
+      ]
+    },
+    "exit-return": {
+      "name_ar": "مستخدم بيخرج ويدخل ويكمل",
+      "name_en": "Leave and come back",
+      "steps": [
+        {
+          "act": "launch",
+          "label": "open-app"
+        },
+        {
+          "act": "assert_text",
+          "label": "home-shown",
+          "any": [
+            "Ready when you are",
+            "جاهز متى ما أردت",
+            "Set up PhoneDive",
+            "إعداد PhoneDive"
+          ]
+        },
+        {
+          "act": "home",
+          "label": "go-home"
+        },
+        {
+          "act": "wait",
+          "seconds": 3,
+          "label": "stay-out"
+        },
+        {
+          "act": "relaunch",
+          "label": "come-back"
+        },
+        {
+          "act": "assert_text",
+          "label": "state-kept",
+          "optional": true,
+          "any": [
+            "PhoneDive",
+            "Ready when you are",
+            "جاهز متى ما أردت"
+          ]
+        },
+        {
+          "act": "force_stop",
+          "label": "kill-from-recents"
+        },
+        {
+          "act": "relaunch",
+          "label": "open-again"
+        },
+        {
+          "act": "assert_text",
+          "label": "still-works",
+          "any": [
+            "PhoneDive",
+            "Ready when you are",
+            "جاهز متى ما أردت",
+            "Set up PhoneDive",
+            "إعداد PhoneDive"
+          ]
+        }
+      ]
+    }
+  }
+}
