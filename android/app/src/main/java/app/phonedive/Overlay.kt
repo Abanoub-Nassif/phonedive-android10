@@ -495,9 +495,6 @@ class Overlay(private val svc: AgentService) {
     private fun hideCommandBarNow() {
         commandBar?.let { runCatching { wm.removeView(it) } }
         commandBar = null
-        // A prefill belongs to the bar it was written for: a bar that never opened must not hand its
-        // text to the next one.
-        pendingPrefill = null
     }
 
     private fun showCommandBarNow() {

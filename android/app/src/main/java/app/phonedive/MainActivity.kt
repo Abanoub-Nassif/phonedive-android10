@@ -159,7 +159,8 @@ class MainActivity : Activity() {
         prefs = Prefs(this)
         memory = Memory(this)
         // A build that is already running, or one from an older version, never stays on the disk.
-        tidyUpdateFolder()
+        // It is a file walk, so it runs off the UI thread.
+        scope.launch { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { tidyUpdateFolder() } }
         chatGptAuth = ChatGptAuth(prefs)
         skydiveAuth = SkydiveAuth(prefs)
         showingSettings = savedInstanceState?.getBoolean(STATE_SHOWING_SETTINGS, false) ?: false
@@ -768,8 +769,11 @@ class MainActivity : Activity() {
 
     private fun deliverPending(svc: AgentService) {
         val text = pendingRequest ?: return
-        pendingRequest = null
-        if (svc.sessionOn) svc.agent.handle(text)
+        // Cleared only when it is really delivered: without a session the request stays for the next one.
+        if (svc.sessionOn) {
+            pendingRequest = null
+            svc.agent.handle(text)
+        }
     }
 
     /** Asks for the whole screen only. With one shared app, PhoneDive would see nothing in other apps. */
@@ -2909,7 +2913,9 @@ class MainActivity : Activity() {
         setOnClickListener { onClick() }
         addView(TextView(this@MainActivity).apply {
             textAlignment = View.TEXT_ALIGNMENT_VIEW_START
-                text = title; textSize = 14f; setTextColor(textPrimary)
+            text = title
+            textSize = 14f
+            setTextColor(textPrimary)
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
         })
         addView(TextView(this@MainActivity).apply {

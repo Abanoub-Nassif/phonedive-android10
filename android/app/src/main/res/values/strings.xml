@@ -525,4 +525,9 @@
     <string name="confirm_blocked">Another app is drawing over this card, so the tap was not accepted.</string>
     <string name="rule_not_saved">That rule was not saved: it is about a code, a password, money or an action, and those are only accepted when you type them.</string>
     <string name="toast_session_running">A session is running. Stop it first, then run the check.</string>
+    <string name="tap_test_running">Testing tap accuracy…</string>
+    <string name="tap_test_needs_service">Turn on PhoneDive control (accessibility) first, then run the test again.</string>
+    <string name="tap_test_none_fmt">%1$s: nothing arrived — asked for (%2$d, %3$d)</string>
+    <string name="tap_test_hit_fmt">%1$s: asked (%2$d, %3$d) · arrived (%4$d, %5$d) · off by %6$d/%7$d</string>
+    <string name="tap_test_report_title">Tap accuracy test</string>
 </resources>

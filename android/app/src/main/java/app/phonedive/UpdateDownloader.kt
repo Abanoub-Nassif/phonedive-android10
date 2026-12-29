@@ -240,7 +240,9 @@ object UpdateDownloader {
                                 return context.getString(R.string.update_failed)
                             }
                             out.write(buf, 0, n)
-                            if (done - lastPublish >= 512 * 1024) {
+                            // Five percent, not every half megabyte: each publish writes prefs and
+                            // updates a notification.
+                            if (total <= 0 || done - lastPublish >= total / 20 || done - lastPublish >= 8L * 1024 * 1024) {
                                 lastPublish = done
                                 onProgress(done, total)
                                 notifyProgress(context, info.version, pctOf(done, total))

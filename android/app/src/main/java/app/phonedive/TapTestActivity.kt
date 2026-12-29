@@ -37,7 +37,7 @@ class TapTestActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val root = FrameLayout(this).apply { setBackgroundColor(Color.parseColor("#0B1220")) }
+        root = FrameLayout(this).apply { setBackgroundColor(Color.parseColor("#0B1220")) }
         fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
 
         result = TextView(this).apply {
@@ -45,7 +45,7 @@ class TapTestActivity : Activity() {
             textSize = 13f
             setPadding(dp(16f), dp(16f), dp(16f), dp(16f))
             gravity = Gravity.CENTER
-            text = "اختبار دقة الضغط…"
+            text = getString(R.string.tap_test_running)
         }
         root.addView(result, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
 
@@ -83,10 +83,12 @@ class TapTestActivity : Activity() {
         root.postDelayed({ run() }, 900)
     }
 
+    private lateinit var root: FrameLayout
+
     private fun run() {
         val svc = AgentService.instance
-        if (svc == null || !svc.sessionOn) {
-            result.text = "شغّل التحكم أولًا (الوصولية) ثم أعد الاختبار."
+        if (svc == null) {
+            result.text = getString(R.string.tap_test_needs_service)
             L.i("TapTest", "aborted: accessibility service is not running")
             return
         }
@@ -102,7 +104,7 @@ class TapTestActivity : Activity() {
                 val hit = got[name]
                 val line = if (hit == null) {
                     L.i("TapTest", "target $name requested=(${x.roundToInt()},${y.roundToInt()}) result=no touch arrived dispatched=$ok")
-                    "$name: لا شيء وصل — طُلب (${x.roundToInt()}, ${y.roundToInt()})"
+                    getString(R.string.tap_test_none_fmt, name, x.roundToInt(), y.roundToInt())
                 } else {
                     val dx = abs(hit[0] - x).roundToInt()
                     val dy = abs(hit[1] - y).roundToInt()
@@ -111,15 +113,17 @@ class TapTestActivity : Activity() {
                         "target $name requested=(${x.roundToInt()},${y.roundToInt()}) " +
                             "arrived=(${hit[0].roundToInt()},${hit[1].roundToInt()}) dx=$dx dy=$dy",
                     )
-                    "$name: طُلب (${x.roundToInt()}, ${y.roundToInt()}) · وصل (${hit[0].roundToInt()}, ${hit[1].roundToInt()}) · فرق $dx/$dy"
+                    getString(R.string.tap_test_hit_fmt, name, x.roundToInt(), y.roundToInt(),
+                        hit[0].roundToInt(), hit[1].roundToInt(), dx, dy)
                 }
                 lines += line
             }
-            result.text = "اختبار دقة الضغط\n\n" + lines.joinToString("\n")
+            result.text = getString(R.string.tap_test_report_title) + "\n\n" + lines.joinToString("\n")
         }
     }
 
     override fun onDestroy() {
+        root.removeCallbacks(null)
         scope.cancel()
         super.onDestroy()
     }

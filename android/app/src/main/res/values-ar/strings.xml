@@ -525,4 +525,9 @@
     <string name="confirm_blocked">فيه تطبيق تاني بيرسم فوق الكارت، فالضغطة ما اتحسبتش.</string>
     <string name="rule_not_saved">القاعدة ما اتحفظتش: بتخص كود أو باسورد أو فلوس أو إجراء، ودول بيتقبلوا بس لما تكتبهم بإيدك.</string>
     <string name="toast_session_running">فيه جلسة شغالة. اقفلها الأول وبعدين شغّل الفحص.</string>
+    <string name="tap_test_running">اختبار دقة الضغط…</string>
+    <string name="tap_test_needs_service">شغّل التحكم بتاع PhoneDive (الوصولية) الأول، وبعدين أعد الاختبار.</string>
+    <string name="tap_test_none_fmt">%1$s: لا شيء وصل — طُلب (%2$d, %3$d)</string>
+    <string name="tap_test_hit_fmt">%1$s: طُلب (%2$d, %3$d) · وصل (%4$d, %5$d) · فرق %6$d/%7$d</string>
+    <string name="tap_test_report_title">اختبار دقة الضغط</string>
 </resources>
