@@ -45,7 +45,7 @@
 |---|---|---|
 | <img src="screenshot-home.jpg" width="240" /> | <img src="screenshot-providers.jpg" width="240" /> | <img src="screenshot-settings.jpg" width="240" /> |
 
-<p align="center"><sub>From Abanoub's phone (Infinix HOT 9 Play, Android 10) on version 1.2.x. They will be replaced with screenshots of 1.2.6.</sub></p>
+<p align="center"><sub>From Abanoub's phone (Infinix HOT 9 Play, Android 10) on the latest 1.2.x build.</sub></p>
 
 ## Highlights
 
