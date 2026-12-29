@@ -1021,10 +1021,14 @@ class MainActivity : Activity() {
         renderShortcutTip(access, mic)
         renderSuggestions()
         privacyLine.text = getString(R.string.privacy_short_fmt, Assistants.provider(prefs.provider).title)
-        renderAppLanguageControls()
-        renderProviders()
-        renderVoiceControls()
-        renderPermissions()
+        // The settings page is a different screen: rebuilding its sections while it is hidden was most
+        // of what refresh() cost on every resume. They are built when it is shown, and while it is open.
+        if (showingSettings) {
+            renderAppLanguageControls()
+            renderProviders()
+            renderVoiceControls()
+            renderPermissions()
+        }
         renderMemory()
     }
 

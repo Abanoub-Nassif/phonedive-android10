@@ -217,7 +217,7 @@ class Executor(private val svc: AgentService) {
             // Many apps keep the control just below the fold: one short scroll, then look again.
             stroke(obs.width / 2f, obs.height * 0.74f, obs.width / 2f, obs.height * 0.46f, 220)
             delay(240)
-            point = refreshPoint(cmd, svc.screen.tree(forceFresh = true))
+            point = refreshPoint(cmd, svc.screen.treeAsync(forceFresh = true))
         }
         val wanted = cmd.text?.takeIf { it.isNotBlank() } ?: cmd.ref?.let { "#$it" } ?: cmd.verb
         // A control the app does not mark clickable still has a real press: its own clickable
@@ -779,7 +779,7 @@ class Executor(private val svc: AgentService) {
         val tapRes = pointer(Cmd("tap", ref = searchBtn.id, raw = "tap #${searchBtn.id}"), obs)
         if (!tapRes.ok) return tapRes
         svc.awaitIdle(quietMs = 180, maxMs = 1000)
-        val fresh = svc.screen.tree()
+        val fresh = svc.screen.treeAsync()
         val field = fresh.elements.firstOrNull { it.editable }
             ?: return Outcome(false, "tapped \"${searchBtn.label}\" but no search input opened yet")
         return type(Cmd("type_enter", ref = field.id, text = query, raw = "type_enter \"$query\" #${field.id}"), fresh)
@@ -798,7 +798,7 @@ class Executor(private val svc: AgentService) {
         val until = SystemClock.uptimeMillis() + 2600
         while (svc.rootInActiveWindow?.packageName?.toString() != comp.packageName && SystemClock.uptimeMillis() < until) delay(50)
         svc.awaitIdle(quietMs = 200, maxMs = 1200)
-        val fresh = svc.screen.tree()
+        val fresh = svc.screen.treeAsync()
         val res = inAppSearch(query, fresh)
         return Outcome(res.ok, "opened ${comp.packageName} -> ${res.note}")
     }
@@ -831,7 +831,7 @@ class Executor(private val svc: AgentService) {
             val out = scroll(Cmd("scroll", word = direction, raw = "scroll $direction"), obs)
             if (!out.ok) return out
             svc.awaitIdle(quietMs = 180, maxMs = 1000)
-            obs = svc.screen.tree(forceFresh = true)
+            obs = svc.screen.treeAsync(forceFresh = true)
             when (val hit = findUniqueOrReport(obs)) {
                 is TargetResolution.Unique -> {
                     val it = hit.item
@@ -855,7 +855,7 @@ class Executor(private val svc: AgentService) {
         if (target.isBlank()) return Outcome(false, "wait_for requires target text")
         val until = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < until) {
-            val obs = svc.screen.tree(forceFresh = true)
+            val obs = svc.screen.treeAsync(forceFresh = true)
             when (val hit = TargetResolver.resolve(
                 query = target,
                 candidates = obs.elements,
@@ -888,7 +888,7 @@ class Executor(private val svc: AgentService) {
         // Do not silently drop `message`: wait for search results, require a UNIQUE matching contact row,
         // and type draft without sending (never guess when multiple contacts match!).
         svc.awaitIdle(quietMs = 200, maxMs = 1100)
-        val resultsObs = svc.screen.tree(forceFresh = true)
+        val resultsObs = svc.screen.treeAsync(forceFresh = true)
         val rowPool = resultsObs.elements.filter { el ->
             !el.editable && "disabled" !in el.flags && resultsObs.gridY(el.bounds.centerY()) in 160..820 && el.label.isNotBlank()
         }
@@ -905,7 +905,7 @@ class Executor(private val svc: AgentService) {
                 val tapOut = pointer(Cmd("tap", ref = contactRow.id, raw = "tap #${contactRow.id}"), resultsObs)
                 if (tapOut.ok) {
                     svc.awaitIdle(quietMs = 200, maxMs = 1100)
-                    val chatObs = svc.screen.tree(forceFresh = true)
+                    val chatObs = svc.screen.treeAsync(forceFresh = true)
                     val compose = chatObs.elements.firstOrNull { it.editable && "disabled" !in it.flags }
                     if (compose != null) {
                         val typed = type(Cmd("type", ref = compose.id, text = message, raw = "type \"$message\" #${compose.id}"), chatObs)
@@ -943,7 +943,7 @@ class Executor(private val svc: AgentService) {
 
         // Wait for the target package to settle, then tap the requested tab/control.
         svc.awaitIdle(quietMs = 200, maxMs = 1200)
-        val fresh = svc.screen.tree()
+        val fresh = svc.screen.treeAsync()
         if (fresh.pkg != component.packageName) return Outcome(false, "target app is not in front")
         val match = fresh.findByLabel(thenTapLabel)
             ?: return Outcome(false, "opened ${component.packageName}, no unique enabled target")
@@ -972,7 +972,7 @@ class Executor(private val svc: AgentService) {
             return Outcome(false, "could not open recent apps")
         }
         delay(480)
-        val obs = svc.screen.tree()
+        val obs = svc.screen.treeAsync()
         val clearHints = listOf("clear all", "close all", "dismiss all", "مسح الكل", "إغلاق الكل", "اغلاق الكل")
         val clearBtn = obs.elements.firstOrNull { el ->
             val n = Words.norm(el.label)
@@ -1073,7 +1073,7 @@ class Executor(private val svc: AgentService) {
                 swipe(x1, y1, x2, y2, ms)
             }
             is SkydiveGesture.Text -> {
-                val obs = svc.screen.tree(forceFresh = true)
+                val obs = svc.screen.treeAsync(forceFresh = true)
                 type(Cmd(verb = "type", text = gesture.value, raw = "type \"${gesture.value}\""), obs).ok
             }
             SkydiveGesture.Enter -> enter().ok
