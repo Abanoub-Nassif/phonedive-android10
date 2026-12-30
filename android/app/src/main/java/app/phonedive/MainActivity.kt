@@ -189,7 +189,9 @@ class MainActivity : Activity() {
             layoutDirection = if (isRtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
             clipChildren = false
             clipToPadding = false
-            setPadding(dp(20f), dp(48f), dp(20f), dp(36f))
+            // The window insets own the top and the bottom (see the inset listener below); these
+            // numbers were overwritten there, so they say what the frame actually gets.
+            setPadding(dp(20f), dp(12f), dp(20f), dp(16f))
         }
 
         // ---- Top Airy Header ----
@@ -212,7 +214,7 @@ class MainActivity : Activity() {
             textSize = 20f
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
-            letterSpacing = -0.025f
+            letterSpacing = 0f
             setTextColor(textPrimary)
             setTypeface(typeface, Typeface.BOLD)
         })
@@ -303,7 +305,7 @@ class MainActivity : Activity() {
         heroHeadline = TextView(this).apply {
             text = getString(R.string.hero_headline_ready)
             textSize = 28f
-            letterSpacing = -0.03f
+            letterSpacing = 0f
             gravity = Gravity.CENTER
             setTextColor(textPrimary)
             setTypeface(typeface, Typeface.BOLD)
@@ -376,7 +378,9 @@ class MainActivity : Activity() {
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             setPadding(dp(11f), dp(11f), dp(11f), dp(11f))
             background = diveGradientPill(d, DivePalette.SKY_START, DivePalette.SKY_DEEP, 999f)
+            // Dimmed is not disabled: the button took the tap and did nothing with it.
             alpha = 0.4f
+            isEnabled = false
             setOnClickListener {
                 val t = quickInput.text.toString().trim()
                 if (t.isEmpty()) return@setOnClickListener
@@ -391,7 +395,11 @@ class MainActivity : Activity() {
         quickInput.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-            override fun afterTextChanged(s: Editable?) { runBtn.alpha = if (s.isNullOrBlank()) 0.4f else 1f }
+            override fun afterTextChanged(s: Editable?) {
+                val empty = s.isNullOrBlank()
+                runBtn.alpha = if (empty) 0.4f else 1f
+                runBtn.isEnabled = !empty
+            }
         })
         quickInput.setOnEditorActionListener { _, id, _ ->
             if (id == EditorInfo.IME_ACTION_GO || id == EditorInfo.IME_ACTION_DONE) { runBtn.performClick(); true } else false
@@ -400,8 +408,8 @@ class MainActivity : Activity() {
         runWrap.addView(runBtn, LinearLayout.LayoutParams(dp(44f), dp(44f)))
         dock.addView(runWrap, LinearLayout.LayoutParams(-1, -2).apply { marginStart = dp(16f); marginEnd = dp(16f) })
         privacyLine = TextView(this).apply {
-            textSize = 11.5f
-            setTextColor(textMuted)
+            textSize = 12.5f
+            setTextColor(0xFF9BB0CC.toInt())
             gravity = Gravity.CENTER
             setPadding(dp(16f), dp(8f), dp(16f), dp(8f))
         }
@@ -1258,19 +1266,24 @@ class MainActivity : Activity() {
         fun done() {
             btn.isEnabled = true
             btn.text = idle
-            spinner.visibility = View.GONE
+            spinner.visibility = View.INVISIBLE
         }
         scope.launch {
-            val refused = Http.geminiRefuses(key)
-            checkingKey = false
-            done()
-            if (refused) {
-                Toast.makeText(this@MainActivity, R.string.setup_key_refused, Toast.LENGTH_LONG).show()
-                return@launch
+            // finally, not a line after the call: if the check throws, the button must still come back
+            // and the spinner must stop, or the screen stays dead until it is reopened.
+            try {
+                val refused = Http.geminiRefuses(key)
+                if (refused) {
+                    Toast.makeText(this@MainActivity, R.string.setup_key_refused, Toast.LENGTH_LONG).show()
+                    return@launch
+                }
+                prefs.geminiKey = key
+                if (!prefs.hasActiveCredentials) prefs.provider = "gemini_live"
+                refresh()
+            } finally {
+                checkingKey = false
+                done()
             }
-            prefs.geminiKey = key
-            if (!prefs.hasActiveCredentials) prefs.provider = "gemini_live"
-            refresh()
         }
     }
 
@@ -2080,7 +2093,8 @@ class MainActivity : Activity() {
             val dot = View(this).apply {
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
-                    setColor(if (active) accentBlue else 0x330C1E38)
+                    // 0x330C1E38 is the sky seen through the dot: on the card it read as nothing at all.
+                    setColor(if (active) accentBlue else 0x66FFFFFF)
                 }
             }
             row.addView(dot, LinearLayout.LayoutParams(dp(9f), dp(9f)).apply { marginEnd = dp(10f) })
@@ -2516,7 +2530,7 @@ class MainActivity : Activity() {
     }
 
     private fun sectionLabel(s: String) = TextView(this).apply {
-        text = s; textSize = 13f; letterSpacing = 0.03f; setTextColor(DivePalette.SECTION_LABEL)
+        text = s; textSize = 13f; letterSpacing = 0f; setTextColor(DivePalette.SECTION_LABEL)
         setTypeface(typeface, Typeface.BOLD); setPaddingRelative(dp(6f), 0, 0, 0)
     }
 
@@ -3003,6 +3017,7 @@ class MainActivity : Activity() {
 
     private fun segmentBtn(label: String, active: Boolean, onClick: () -> Unit) = TextView(this).apply {
         text = label; textSize = 13f; gravity = Gravity.CENTER
+        minimumHeight = dp(44f)
         setTypeface(typeface, if (active) Typeface.BOLD else Typeface.NORMAL)
         setTextColor(if (active) DivePalette.ON_ACCENT else textPrimary)
         setPadding(0, dp(9f), 0, dp(9f))
@@ -3014,6 +3029,8 @@ class MainActivity : Activity() {
     private fun accessRow(title: String, enabled: Boolean, onClick: () -> Unit) = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
+        // 14sp of text and 11dp of padding came to about 40dp: a row you tap is a 48dp target.
+        minimumHeight = dp(48f)
         setPadding(dp(2f), dp(11f), dp(2f), dp(11f))
         setOnClickListener { onClick() }
         addView(TextView(this@MainActivity).apply {
@@ -3043,9 +3060,10 @@ class MainActivity : Activity() {
             isChecked = checked
             val on = android.content.res.ColorStateList.valueOf(DivePalette.SEA)
             val off = android.content.res.ColorStateList.valueOf(0xFF3A4A63.toInt())
-            thumbTintList = on
+            thumbTintList = if (checked) on else off
             trackTintList = if (checked) on else off
             setOnCheckedChangeListener { _, v ->
+                thumbTintList = if (v) on else off
                 trackTintList = if (v) on else off
                 onChange(v)
             }
@@ -3063,8 +3081,9 @@ class MainActivity : Activity() {
     private fun keySaveRow(field: EditText, btnLabel: String, onSave: (TextView, ProgressBar) -> Unit) = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
         addView(field, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(8f) })
+        // INVISIBLE, not GONE: the space stays reserved, so the button does not jump when it appears.
         val spinner = ProgressBar(this@MainActivity, null, android.R.attr.progressBarStyleSmall).apply {
-            visibility = View.GONE
+            visibility = View.INVISIBLE
             indeterminateTintList = android.content.res.ColorStateList.valueOf(accentBlue)
         }
         addView(spinner, LinearLayout.LayoutParams(dp(18f), dp(18f)).apply { marginEnd = dp(8f) })

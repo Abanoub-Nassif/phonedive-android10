@@ -39,6 +39,8 @@ class TapTestActivity : Activity() {
         super.onCreate(savedInstanceState)
         root = FrameLayout(this).apply {
             setBackgroundColor(DivePalette.SKY_TOP)
+            // The corner targets sit 12dp in; on a phone with a status bar they must not land under it.
+            fitsSystemWindows = true
             // A window follows the phone locale; this screen follows the app language, like the rest.
             layoutDirection = if (Strings.isRtl(Prefs(this@TapTestActivity).appLanguage))
                 View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR

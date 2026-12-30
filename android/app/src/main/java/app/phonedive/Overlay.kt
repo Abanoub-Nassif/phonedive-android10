@@ -152,6 +152,7 @@ class Overlay(private val svc: AgentService) {
             val (sw, _) = svc.screen.size()
             p.width = maxOf(p.width, pill.drawnWidth().toInt().coerceAtMost(sw))
         }
+        pill.onWidthNeeded = { w -> if (w > 0f) dockPill(force = true) }
         if (runCatching { wm.addView(pill, pillParams) }.isFailure) {
             runCatching { wm.removeView(canvasView) }
             shown = false
@@ -211,18 +212,19 @@ class Overlay(private val svc: AgentService) {
      * feed on its own result. It never overlaps the cutout, shrinks to fit the free gap beside it,
      * and drops just below the status bar when the strip has no room.
      */
-    fun dockPill() = main.post {
+    fun dockPill(force: Boolean = false) = main.post {
         val p = pillParams ?: return@post
         if (!shown || draggedByUser) return@post
         val screenW = svc.resources.displayMetrics.widthPixels
         val bar = statusBarPx()
         val cut = cutoutRect
         val signature = "${screenW}x${bar}:${cut?.left},${cut?.top},${cut?.right},${cut?.bottom}"
-        if (signature == placedFor) return@post
+        if (!force && signature == placedFor) return@post
         placedFor = signature
-        // The pill keeps its original size: it is docked, not shrunk.
+        // The pill keeps its original height: it is docked, not shrunk. Its width is the capsule's,
+        // because a window narrower than what is drawn leaves the drawn part untouchable.
         val height = dp(PILL_H).toInt()
-        val width = dp(PILL_H + 12f).toInt()
+        val width = maxOf(dp(PILL_H + 12f).toInt(), pill.drawnWidth().toInt()).coerceAtMost(screenW)
         var x: Int
         // Below the status bar, never inside it: a capsule drawn in the strip sits under the clock.
         var y = bar
@@ -239,7 +241,9 @@ class Overlay(private val svc: AgentService) {
             ) {
                 pill.compact = false
                 p.gravity = Gravity.TOP or Gravity.START
-                p.x = sx
+                // The width follows the label, so a longer one has to stay on the screen from where he
+                // put it rather than run off the edge.
+                p.x = sx.coerceIn(0, (screenW - width).coerceAtLeast(0))
                 p.y = sy
                 p.width = width
                 p.height = height
@@ -451,14 +455,20 @@ class Overlay(private val svc: AgentService) {
 
         // Smart placement: avoid covering the anchored element AND avoid colliding with the right-edge pill!
         val placeAtTop = anchorBounds == null || anchorBounds.centerY() > sh / 2
+        // 62% of a portrait screen is a card with a body and a follow-up row. In landscape the same
+        // fraction is under the header alone, so the card keeps a floor and stays inside the screen.
+        val cardH = (sh * 0.62f).toInt().coerceAtLeast(minOf(dp(240f).toInt(), sh - dp(24f).toInt()))
         val params = WindowManager.LayoutParams(
-            (sw * 0.92f).toInt(), (sh * 0.62f).toInt(),
+            (sw * 0.92f).toInt(), cardH,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            y = if (placeAtTop) dp(72f).toInt() else (sh * 0.70f).toInt()
+            // 0.70 of the screen plus a 0.62-of-screen card put a third of it under the bottom edge,
+            // follow-up row and all. The card is placed so that it ends inside the screen.
+            y = if (placeAtTop) dp(72f).toInt()
+            else (sh - cardH - dp(12f).toInt()).coerceAtLeast(dp(72f).toInt())
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN
             title = "PhoneDive answer"
         }
@@ -469,7 +479,8 @@ class Overlay(private val svc: AgentService) {
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> { downY = ev.rawY; startY = params.y; true }
                 MotionEvent.ACTION_MOVE -> {
-                    params.y = (startY + (ev.rawY - downY)).toInt().coerceIn(dp(40f).toInt(), sh - dp(160f).toInt())
+                    params.y = (startY + (ev.rawY - downY)).toInt()
+                        .coerceIn(dp(40f).toInt(), (sh - cardH).coerceAtLeast(dp(40f).toInt()))
                     runCatching { wm.updateViewLayout(box, params) }
                     true
                 }
@@ -781,7 +792,15 @@ class Overlay(private val svc: AgentService) {
 
     private var lastChange = 0L
     private var pending: AgentState? = null
-    private val applyPending = Runnable { pending?.let { pending = null; lastChange = SystemClock.uptimeMillis(); pill.show(it, null) } }
+    private val applyPending = Runnable {
+        pending?.let {
+            pending = null
+            lastChange = SystemClock.uptimeMillis()
+            pill.show(it, null)
+            dockPill(force = true)
+        }
+    }
+
 
     fun state(s: AgentState) = main.post {
         if ((pending ?: pill.state) == s) return@post
@@ -792,7 +811,12 @@ class Overlay(private val svc: AgentService) {
     }
     val state get() = pending ?: pill.state
 
-    fun detail(text: String?) = main.post { if (pending == null) pill.show(pill.state, plain(text)) }
+    fun detail(text: String?) = main.post {
+        if (pending == null) {
+            pill.show(pill.state, plain(text))
+            dockPill(force = true)
+        }
+    }
 
     /** Only plain words reach the pill or the card: no command names, no technical terms, no Latin identifiers. */
     private fun plain(d: String?): String? {
@@ -1210,11 +1234,19 @@ class Overlay(private val svc: AgentService) {
                 val left = (width - lw) / 2f - pad + offset[0]
                 // Under the capsule when it is on screen, where the eye already is; 64dp is only the
                 // fallback for a frame before the pill has been placed.
-                val top = if (shown && pill.width > 0) {
+                val bubbleH = layout.height + pad * 2
+                val below = if (shown && pill.width > 0) {
                     pill.getLocationOnScreen(pillAt)
                     pillAt[1] + pill.height + dp(10f)
                 } else dp(64f)
-                // A quarter of a second in, rather than a card that blinks on.
+                // He can drag the capsule anywhere, including to the bottom edge; a bubble that only
+                // ever went below it was drawn past the last pixel of the screen.
+                val top = (if (below + bubbleH > height) {
+                    (below - bubbleH - dp(20f)).coerceAtLeast(dp(8f))
+                } else below).coerceAtMost((height - bubbleH - dp(8f)).coerceAtLeast(dp(8f)))
+                // A quarter of a second in, rather than a card that blinks on. fill and text are the
+                // canvas' shared paints: every use below sets color (which resets alpha) before drawing,
+                // so the alpha set here reaches this bubble and nothing after it.
                 val fade = ((now - bubbleFrom) / 150f).coerceIn(0f, 1f)
                 fill.color = if (bubbleUser) 0xE61E293B.toInt() else 0xF00F172A.toInt()
                 fill.alpha = (255 * fade).toInt()
@@ -1329,6 +1361,7 @@ class Overlay(private val svc: AgentService) {
             state = st; detail = if (st == AgentState.ACTING || st == AgentState.RECORDING) plain(d) else null
             toW = widthOf(newText)
             t0 = now
+            onWidthNeeded?.invoke(maxOf(toW, width.toFloat()))
             canvasView.invalidatePill()
         }
 
@@ -1347,6 +1380,9 @@ class Overlay(private val svc: AgentService) {
         fun ensureTextWidth() {
             if (toW == 0f) { toW = widthOf(currentText()); fromW = toW }
         }
+
+        /** Called with the width the capsule needs whenever its label grows; the window follows. */
+        var onWidthNeeded: ((Float) -> Unit)? = null
 
         private fun progress(start: Long = t0) = if (start == 0L) 1f else ((SystemClock.uptimeMillis() - start) / ANIM_MS.toFloat()).coerceIn(0f, 1f)
 
