@@ -1251,12 +1251,17 @@ class Executor(private val svc: AgentService) {
     }
 
     /** A radius is read off the same picture as the centre: scale it the way the centre was scaled. */
-    private fun scaleRadius(r: Int, obs: Observation): Int {
+    private fun scaleRadius(r: Int, obs: Observation, vertical: Boolean = false): Int {
         if (!obs.inPictureSpace()) return r
-        val iw = if (obs.imageW > 0) obs.imageW else obs.lastImageW
-        // StrokeGeometry takes 0-1000 numbers and scales them itself, so the radius goes back to that
-        // space: a picture pixel becomes the grid unit that draws the same length on screen.
-        return (r * 1000f / iw.coerceAtLeast(1)).toInt().coerceAtLeast(1)
+        val extent = if (vertical) {
+            if (obs.imageH > 0) obs.imageH else obs.lastImageH
+        } else {
+            if (obs.imageW > 0) obs.imageW else obs.lastImageW
+        }
+        // StrokeGeometry takes 0-1000 numbers and scales each axis itself, so the radius goes back to
+        // that space on the axis it belongs to: the grid is not square, and one radius for both axes
+        // drew an ellipse 2.2x too tall.
+        return (r * 1000f / extent.coerceAtLeast(1)).toInt().coerceAtLeast(1)
     }
 
     private suspend fun drawCircle(cmd: Cmd, obs: Observation): Outcome {
@@ -1268,7 +1273,7 @@ class Executor(private val svc: AgentService) {
             cx = (c.first * 1000f / (w - 1).coerceAtLeast(1)).toInt(),
             cy = (c.second * 1000f / (h - 1).coerceAtLeast(1)).toInt(),
             rx = scaleRadius(cmd.nums[2], obs),
-            ry = cmd.nums.getOrNull(3)?.let { scaleRadius(it, obs) },
+            ry = cmd.nums.getOrNull(3)?.let { scaleRadius(it, obs, vertical = true) },
             width = w.toFloat(),
             height = h.toFloat(),
         )

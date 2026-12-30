@@ -220,7 +220,9 @@ class OpenAIRealtimeClient(
         val obs = snapshot ?: svc.screen.treeAsync()
         if (!force && obs.fingerprint == lastFrameFingerprint) return@withContext 0
         lastFrameAt = SystemClock.uptimeMillis()
-        val b64 = svc.screen.captureClean(maxDim = 768, quality = 75, somFor = if (svc.prefs.setOfMarks && snapshot != null) obs else null)
+        // The observation always goes in: the picture's size is the space the next command's numbers
+        // live in. Only the badges are a preference.
+        val b64 = svc.screen.captureClean(maxDim = 768, quality = 75, somFor = obs, marks = svc.prefs.setOfMarks)
         if (b64 != null && !closed && sourceSocket == sockId && svc.windowSerial == obs.windowSerial && (force || toolsRunning == 0)) {
             lastFrameFingerprint = obs.fingerprint
             send(JSONObject()
@@ -654,8 +656,15 @@ class OpenAIRealtimeClient(
     }
 
     private fun staleRefReason(cmd: Cmd, live: Observation): String? {
-        if (cmd.verb in setOf("tap", "double", "long", "swipe", "drag") && cmd.nums.isNotEmpty() &&
-            lastFrameFingerprint != live.fingerprint) return "the displayed image changed before the gesture"
+        // A command given as numbers is a pixel of the picture the model was sent, and it is resolved
+        // against that picture's own space. Refusing it because the frame moved on refused nearly every
+        // coordinate press on a phone that publishes one frame a second, and the press it refused was
+        // the right one. The picture's age is logged, and nothing else.
+        if (cmd.nums.isNotEmpty()) {
+            val at = svc.projectionStream.frameAtMs
+            val age = if (at > 0L) SystemClock.uptimeMillis() - at else -1L
+            L.i(TAG, "numeric ${cmd.verb}: picture age ${age} ms (not refused)")
+        }
         val refs = listOfNotNull(cmd.ref, cmd.ref2)
         if (refs.isEmpty()) return null
         val old = lastObservedTree ?: return "read the screen before using element IDs"

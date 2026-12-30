@@ -1082,9 +1082,22 @@ class Agent(private val svc: AgentService) {
                     // press a different control. The same element in the same place means the number
                     // still means what the model meant; anything else stops the batch for a fresh look.
                     val ref = cmd.ref
-                    if (ref != null && !sameNumbered(obs, fresh, ref)) {
-                        log("stale #$ref after ${previousBatchCmd.verb} -> re-observing")
-                        task.log += "not run: #$ref no longer points at the same element, look again"
+                    val label = cmd.text?.takeIf { it.isNotBlank() }
+                    val stale = when {
+                        ref != null -> !sameNumbered(obs, fresh, ref)
+                        label != null && cmd.verb in setOf("tap", "long", "double") -> {
+                            // A label is a target too: the control it names has to still be the same one.
+                            val before = obs.findByLabel(label)
+                            val now = fresh.findByLabel(label)
+                            before != null && now != null && before.bounds != now.bounds &&
+                                before.label != now.label
+                        }
+                        else -> false
+                    }
+                    if (stale) {
+                        val what = ref?.let { "#$it" } ?: "\"${label.orEmpty()}\""
+                        log("stale $what after ${previousBatchCmd.verb} -> re-observing")
+                        task.log += "not run: $what no longer points at the same element, look again"
                         task.lookNext = true
                         break
                     }
@@ -1160,7 +1173,9 @@ class Agent(private val svc: AgentService) {
             val diff = Observation.diff(obs, after)
             task.log += "screen -> $diff"
             val unchanged = r1.fingerprint == obs.fingerprint && after.fingerprint == obs.fingerprint
-            task.stuck = if (!drewInTurn && svc.windowSerial == serial && unchanged) task.stuck + 1 else 0
+            // A window that swaps under an unchanged screen is not progress either: the two reads are
+            // what decides, not the window serial.
+            task.stuck = if (!drewInTurn && unchanged) task.stuck + 1 else 0
         }
         log("turn $n: look ${tLook - t0} ms, first text ${if (tFirstText > 0) tFirstText - tLook else -1} ms, " +
             "first act ${if (tFirstAct > 0) tFirstAct - t0 else -1} ms, total ${SystemClock.uptimeMillis() - t0} ms")

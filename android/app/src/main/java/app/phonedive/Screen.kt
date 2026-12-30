@@ -293,18 +293,32 @@ class Screen(private val svc: AgentService) {
         runCatching { tree(forceFresh = true) }
     }
 
-    fun size(): Pair<Int, Int> {
+    /**
+     * The screen's real size, from one source on every Android version: the display itself. A
+     * WindowMetrics read from a service is not guaranteed to be the whole display, and two sources
+     * that disagree by a status bar put every coordinate off by that much.
+     */
+    fun size(): Pair<Int, Int> = runCatching {
         val wm = svc.getSystemService(WindowManager::class.java)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val b = wm.maximumWindowMetrics.bounds
-            return b.width() to b.height()
-        }
-        // Android 10 and older have no WindowMetrics: read the real display size instead.
         val dm = android.util.DisplayMetrics()
         @Suppress("DEPRECATION")
         wm.defaultDisplay.getRealMetrics(dm)
-        return dm.widthPixels to dm.heightPixels
-    }
+        if (dm.widthPixels > 0 && dm.heightPixels > 0) {
+            // A metrics read that disagrees with the window bounds is worth knowing about.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val b = wm.maximumWindowMetrics.bounds
+                if (b.width() != dm.widthPixels || b.height() != dm.heightPixels) {
+                    L.w("Screen", "size: real ${dm.widthPixels}x${dm.heightPixels} but window bounds ${b.width()}x${b.height()}")
+                }
+            }
+            dm.widthPixels to dm.heightPixels
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val b = wm.maximumWindowMetrics.bounds
+            b.width() to b.height()
+        } else {
+            0 to 0
+        }
+    }.getOrDefault(0 to 0).let { if (it.first > 0 && it.second > 0) it else 1080 to 1920 }
 
     /**
      * The picture being sent decides the space: its size is recorded where the next turn, which may
@@ -621,6 +635,16 @@ class Screen(private val svc: AgentService) {
                 lastImageH = cachedImageH
             }
             return cachedImageBase64
+        }
+        // A picture whose shape is not the screen's would put every pixel somewhere else: say so.
+        somFor?.let { o ->
+            if (o.imageW > 0 && o.imageH > 0) {
+                val pic = o.imageW.toFloat() / o.imageH
+                val scr = size().let { (w, h) -> w.toFloat() / h.coerceAtLeast(1) }
+                if (kotlin.math.abs(pic - scr) > 0.02f * scr) {
+                    L.w("Screen", "picture ${o.imageW}x${o.imageH} (${"%.3f".format(pic)}) is not the screen's shape (${"%.3f".format(scr)})")
+                }
+            }
         }
         val isSplit = somFor?.splitPanes?.size?.let { it >= 2 } == true
         // The projection frame is scaled, marked and encoded while the stream holds its frame lock.
