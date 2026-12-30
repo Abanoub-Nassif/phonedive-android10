@@ -506,6 +506,8 @@
     <string name="update_size_fmt">حجم التحميل: %1$s ميجا</string>
     <string name="update_download">تحميل</string>
     <string name="update_starting">بيبدأ التحميل…</string>
+
+    <string name="update_verifying">بيتحقق من الملف…</string>
     <string name="update_progress_fmt">بيحمّل… %1$d%%</string>
     <string name="update_ready_fmt">النسخة %1$s جاهزة للتثبيت</string>
     <string name="update_install">تثبيت الآن</string>

@@ -794,9 +794,9 @@ class Overlay(private val svc: AgentService) {
     private fun plain(d: String?): String? {
         val s = d?.trim() ?: return null
         if (s.isEmpty()) return null
-        if (s.any { it == '_' || it == '/' || it == '\\' || it == '(' || it == ')' || it == '{' || it == '}' || it.isDigit() }) return null
-        if (s.none { it in '\u0600'..'\u06FF' }) return null
-        return s.take(18)
+        // One digit, one Latin word or one bracket used to throw the whole detail away, so a real
+        // sentence like «بيشتغل 3 ثواني» reached the pill as nothing. Keep the Arabic words, drop the rest.
+        return s.filter { it in '\u0600'..'\u06FF' || it == ' ' }.trim().take(18).ifEmpty { null }
     }
     private var lastLevelAt = 0L
     fun level(rms: Float) = main.post {

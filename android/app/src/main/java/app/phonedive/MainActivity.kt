@@ -206,7 +206,11 @@ class MainActivity : Activity() {
         brandRow.addView(DiveGliderView(this), LinearLayout.LayoutParams(dp(30f), dp(30f)).apply { marginEnd = dp(8f) })
         brandRow.addView(TextView(this).apply {
             text = getString(R.string.app_name)
-            textSize = 22f
+            // The header row shares 360dp with a 30dp mark and the status pill; at 22sp the name had
+            // no room and pushed the row wider than the screen.
+            textSize = 20f
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
             letterSpacing = -0.025f
             setTextColor(textPrimary)
             setTypeface(typeface, Typeface.BOLD)
@@ -636,6 +640,9 @@ class MainActivity : Activity() {
         root.addView(settingsPage)
 
         pageScroll = ScrollView(this).apply {
+            // The page scrolls; a system scrollbar drawn over the sky is noise nobody asked for.
+            isVerticalScrollBarEnabled = false
+            isHorizontalScrollBarEnabled = false
             isFillViewport = true
             clipChildren = false
             clipToPadding = false
@@ -1443,8 +1450,8 @@ class MainActivity : Activity() {
                 Prefs(this).clearUpdate(info.version)
                 status.text = getString(R.string.update_none)
                 bar.visibility = View.GONE
-                action.text = getString(R.string.update_download)
-                action.isEnabled = true
+                // Nothing to download: leaving a live «تحميل» button here sent the same file round again.
+                action.visibility = View.GONE
                 return
             }
             bar.visibility = View.VISIBLE
@@ -1496,7 +1503,8 @@ class MainActivity : Activity() {
                     UpdateDownloader.Phase.VERIFYING -> {
                         bar.visibility = View.VISIBLE
                         bar.setProgressCompat(100, false)
-                        status.text = getString(R.string.update_starting)
+                        // The download is over; saying it is starting described the wrong step.
+                        status.text = getString(R.string.update_verifying)
                     }
                     UpdateDownloader.Phase.READY -> st.file?.let { f ->
                         scope.launch {
@@ -1816,7 +1824,7 @@ class MainActivity : Activity() {
         suggestionRow.addView(suggestion(getString(R.string.starter_open_settings), R.drawable.ic_settings))
     }
 
-    private fun suggestion(prompt: String, icon: Int, onSent: () -> Unit = {}) = chip(prompt, icon, menu = false) {
+    private fun suggestion(prompt: String, icon: Int, onSent: () -> Unit = {}) = chip(prompt, icon, menu = false, wide = true) {
         AgentService.instance?.let { svc ->
             onSent()
             submitRequest(svc, prompt)
@@ -1889,7 +1897,7 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8f) })
 
         val autoLabel = getString(R.string.lang_auto)
-        row.addView(chip(VoiceLanguages.displayName(prefs.languageMode, autoLabel), R.drawable.ic_language) { anchor ->
+        row.addView(chip(VoiceLanguages.displayName(prefs.languageMode, autoLabel), R.drawable.ic_language, wide = true) { anchor ->
             val current = prefs.languageMode
             showChoices(anchor, VoiceLanguages.presets.map { opt ->
                 Choice(if (opt.code == VoiceLanguages.AUTO_CODE) autoLabel else opt.nativeName, selected = opt.code == current) {
