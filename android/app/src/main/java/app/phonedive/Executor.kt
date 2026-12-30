@@ -166,6 +166,19 @@ class Executor(private val svc: AgentService) {
                 return null
             }
             val point = live.picturePoint(a, b)
+            // The picture was taken from this observation. When the screen has moved on, the same pixel
+            // sits on different content, and pressing it silently is how a tap landed on a message
+            // nobody asked for. Same control under the point -> the press is the one that was meant;
+            // nothing under it in both (canvas, WebView) -> the point is the press. Anything else is a
+            // refusal with a reason, never a guess.
+            if (live !== obs) {
+                val before = under(obs, point)
+                val now = under(live, point)
+                if (before != null && now != null && !sameControl(before, now)) {
+                    refuse("the screen changed since the picture: take a fresh look")
+                    return null
+                }
+            }
             if (point.first !in 0f..(live.width - 1).toFloat() || point.second !in 0f..(live.height - 1).toFloat()) {
                 refuse("the point is off this screen")
                 return null
@@ -1248,6 +1261,22 @@ class Executor(private val svc: AgentService) {
         if (pts.size < 2) return Outcome(false, "stroke needs at least 2 points")
         val ok = dispatchPath(pts)
         return Outcome(ok, if (ok) "stroked ${cmd.nums.size / 2} pts" else "stroke failed")
+    }
+
+    /** The smallest visible element under a point, or null on a canvas or a WebView. */
+    private fun under(obs: Observation, p: Pair<Float, Float>): Element? = runCatching {
+        obs.elements
+            .filter { it.node.isVisibleToUser && it.bounds.contains(p.first.toInt(), p.second.toInt()) }
+            .minByOrNull { it.bounds.width().toLong() * it.bounds.height() }
+    }.getOrNull()
+
+    /** The same control in two trees: the same label and view id, and within two pixels of the same place. */
+    private fun sameControl(a: Element, b: Element): Boolean {
+        val ab = a.bounds
+        val bb = b.bounds
+        val moved = kotlin.math.abs(ab.left - bb.left) > 2 || kotlin.math.abs(ab.top - bb.top) > 2 ||
+            kotlin.math.abs(ab.right - bb.right) > 2 || kotlin.math.abs(ab.bottom - bb.bottom) > 2
+        return !moved && a.label == b.label && a.viewId == b.viewId
     }
 
     /** A radius is read off the same picture as the centre: scale it the way the centre was scaled. */

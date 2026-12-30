@@ -953,6 +953,15 @@ class Agent(private val svc: AgentService) {
         while (SystemClock.uptimeMillis() - lastUserTouch < 1100) delay(120)
     }
 
+    /** The same control in two trees: same view id, and within two pixels of the same place. */
+    private fun sameBoundsAndId(a: Element, b: Element): Boolean {
+        val ab = a.bounds
+        val bb = b.bounds
+        val moved = kotlin.math.abs(ab.left - bb.left) > 2 || kotlin.math.abs(ab.top - bb.top) > 2 ||
+            kotlin.math.abs(ab.right - bb.right) > 2 || kotlin.math.abs(ab.bottom - bb.bottom) > 2
+        return !moved && a.viewId == b.viewId
+    }
+
     /** What was asked, for the loop breaker: the verb and its target, never the screen's fingerprint. */
     private fun cmdKey(cmd: Cmd): String =
         listOf(
@@ -1087,10 +1096,11 @@ class Agent(private val svc: AgentService) {
                         ref != null -> !sameNumbered(obs, fresh, ref)
                         label != null && cmd.verb in setOf("tap", "long", "double") -> {
                             // A label is a target too: the control it names has to still be the same one.
+                            // findByLabel matches the label exactly, so comparing labels here could
+                            // never fail: the real change is the control having moved or been replaced.
                             val before = obs.findByLabel(label)
                             val now = fresh.findByLabel(label)
-                            before != null && now != null && before.bounds != now.bounds &&
-                                before.label != now.label
+                            before != null && now != null && !sameBoundsAndId(before, now)
                         }
                         else -> false
                     }
