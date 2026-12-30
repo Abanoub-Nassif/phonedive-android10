@@ -82,7 +82,8 @@ object DivePalette {
     const val OVERLAY_FIELD = 0xFF1E293B.toInt()
     const val OVERLAY_FIELD_SOFT = 0xE61E293B.toInt()
     const val OVERLAY_GREEN = 0xFF10B981.toInt()
-    const val OVERLAY_SURFACE = 0xF5111827.toInt()
+    /** Fully opaque: at 96% a bright wallpaper and big white icons ghosted through the card. */
+    const val OVERLAY_SURFACE = 0xFF111827.toInt()
     const val OVERLAY_SURFACE_SOFT = 0xF00F172A.toInt()
     const val OVERLAY_SURFACE_SOFT_2 = 0xF50F172A.toInt()
     const val OVERLAY_SURFACE_SOFT_3 = 0xED0F172A.toInt()

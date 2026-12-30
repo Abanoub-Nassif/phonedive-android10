@@ -478,11 +478,24 @@ class Overlay(private val svc: AgentService) {
 
         // Smart placement: avoid covering the anchored element AND avoid colliding with the right-edge pill!
         val placeAtTop = anchorBounds == null || anchorBounds.centerY() > sh / 2
-        // 62% of a portrait screen is a card with a body and a follow-up row. In landscape the same
-        // fraction is under the header alone, so the card keeps a floor and stays inside the screen.
-        val cardH = (sh * 0.62f).toInt().coerceAtLeast(minOf(dp(240f).toInt(), sh - dp(24f).toInt()))
+        // The card is as tall as its answer, up to a share of the screen. A one-line answer used to sit
+        // in a 62%-of-screen panel with most of it empty. The share keeps a floor, because in landscape
+        // 62% of the height is under the header alone.
+        val maxH = (sh * 0.62f).toInt().coerceAtLeast(minOf(dp(240f).toInt(), sh - dp(24f).toInt()))
+        box.measure(
+            View.MeasureSpec.makeMeasureSpec((sw * 0.92f).toInt(), View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+        )
+        val natural = box.measuredHeight
+        // A zero measurement means the pass told us nothing; the window wraps its content then, and the
+        // placement maths below still needs a height, so it borrows the cap.
+        val scrollable = natural > maxH
+        // Only a card that is too tall scrolls: then the body takes what is left and the follow-up row
+        // stays at the bottom of the card, inside the screen.
+        if (scrollable) scroll.layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
+        val cardH = if (natural <= 0 || scrollable) maxH else natural
         val params = WindowManager.LayoutParams(
-            (sw * 0.92f).toInt(), cardH,
+            (sw * 0.92f).toInt(), if (scrollable) maxH else WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT,
