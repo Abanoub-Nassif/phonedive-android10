@@ -302,6 +302,22 @@ class Overlay(private val svc: AgentService) {
         runCatching { wm.updateViewLayout(pill, p) }
     }
 
+    /**
+     * Where the capsule sits, in the same 0-1000 grid the element table uses. The capsule's window is
+     * ours, so it is not in the table, and it takes the touch of anything drawn under it: a model that
+     * can see the rectangle can steer clear of it instead of being told to remember.
+     */
+    fun pillNote(obs: Observation): String? {
+        if (!shown) return null
+        val p = pillParams ?: return null
+        if (p.width <= 0 || p.height <= 0) return null
+        val left = obs.gridX(p.x)
+        val right = obs.gridX(p.x + p.width)
+        val top = obs.gridY(p.y)
+        val bottom = obs.gridY(p.y + p.height)
+        return "PhoneDive's own capsule (not in the table, takes any tap under it): x $left-$right, y $top-$bottom on the same grid."
+    }
+
     fun hide() {
         if (!shown) return
         shown = false

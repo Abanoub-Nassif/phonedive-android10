@@ -34,6 +34,7 @@ object Prompt {
         n: Int,
         appNote: String? = null,
         conversation: String = "",
+        overlayNote: String? = null,
     ): String = buildString {
         // The conversation stays the same during a task, so it comes first: the provider can cache it.
         if (conversation.isNotEmpty()) append(conversation).append('\n')
@@ -53,6 +54,7 @@ object Prompt {
             !obs.imagesPossible -> "No screenshots on this device (Android 10 has no accessibility screenshot and no screen-sharing grant). Work from the element table only: #ids, labels, values and (x,y). Never write look. Many apps (YouTube, Facebook, Instagram, Play Store) hide controls from accessibility: if the target is not in the table, do not tap blind and do not give up - open the account avatar, the More/menu button, the left drawer or the app's search, then re-read the tree.\n"
             else -> "No screenshot this turn (write look if needed).\n"
         })
+        if (!overlayNote.isNullOrBlank()) append(overlayNote).append('\n')
         append("Elements (#id role \"label\" = \"value\" (x,y) [state]):\n")
         append(obs.describe())
         append("\nRequest: ").append(task.text).append('\n')
