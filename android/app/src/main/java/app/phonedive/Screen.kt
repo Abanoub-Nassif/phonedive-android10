@@ -68,6 +68,9 @@ class Observation(
     /** The size of the JPEG the model actually sees, so its pixel numbers can be mapped back to the screen. */
     var imageW = 0
     var imageH = 0
+    /** The size of the last picture actually sent, so a turn with no new picture still has a space. */
+    var lastImageW = 0
+    var lastImageH = 0
     /** When the picture was produced, in uptime ms: a picture older than the table is a trap. */
     var frameAt = 0L
     /** False on Android 10 without a screen-sharing grant: no picture is possible at all. */
@@ -98,13 +101,28 @@ class Observation(
      * a picture of a different shape is scaled uniformly and centred. With no picture the numbers are
      * the 0-1000 grid, which is all the element table can give.
      */
+    /** True when the numbers in the table and in a command are pixels of a picture. */
+    fun inPictureSpace(): Boolean = spaceW() > 0 && spaceH() > 0
+
+    /** The picture the numbers belong to: this observation's own, else the last one that was sent. */
+    private fun spaceW(): Int = if (imageW > 0) imageW else lastImageW
+
+    private fun spaceH(): Int = if (imageH > 0) imageH else lastImageH
+
+    /**
+     * A number the model read off the picture, as a point on the screen. Same shape scales directly;
+     * a picture of a different shape is scaled uniformly and centred. With no picture the numbers are
+     * the 0-1000 grid, which is all the element table can give.
+     */
     fun picturePoint(a: Int, b: Int): Pair<Float, Float> {
-        if (imageW <= 0 || imageH <= 0) return pxX(a) to pxY(b)
-        val sx = width.toFloat() / imageW
-        val sy = height.toFloat() / imageH
+        val iw = spaceW()
+        val ih = spaceH()
+        if (iw <= 0 || ih <= 0) return pxX(a) to pxY(b)
+        val sx = width.toFloat() / iw
+        val sy = height.toFloat() / ih
         if (kotlin.math.abs(sx - sy) <= 0.02f * maxOf(sx, sy)) return (a * sx) to (b * sy)
         val s = minOf(sx, sy)
-        return (a * s + (width - imageW * s) / 2f) to (b * s + (height - imageH * s) / 2f)
+        return (a * s + (width - iw * s) / 2f) to (b * s + (height - ih * s) / 2f)
     }
 
     fun at(x: Float, y: Float) = elements.filter { it.bounds.contains(x.toInt(), y.toInt()) }
@@ -183,12 +201,11 @@ class Observation(
             append('#').append(e.id).append(' ').append(e.role)
             if (e.label.isNotEmpty()) append(' ').append(quote(e.label))
             if (e.value.isNotEmpty()) append(" = ").append(quote(e.value))
-            // The same space the model reads off the picture: a pixel of the picture it was sent.
-            // With no picture there is nothing to read, and the 0-1000 grid is what it has.
+            // The same space a command is executed in: one answer for the table and the press.
             val cx = e.bounds.centerX()
             val cy = e.bounds.centerY()
-            val px = if (imageW > 0) cx * imageW / width.coerceAtLeast(1) else gridX(cx)
-            val py = if (imageH > 0) cy * imageH / height.coerceAtLeast(1) else gridY(cy)
+            val px = if (inPictureSpace()) cx * spaceW() / width.coerceAtLeast(1) else gridX(cx)
+            val py = if (inPictureSpace()) cy * spaceH() / height.coerceAtLeast(1) else gridY(cy)
             append(" (").append(px).append(',').append(py).append(')')
             SplitState.paneTagForPoint(e.bounds.centerX(), e.bounds.centerY(), splitPanes)?.let {
                 append(" [").append(it).append(']')
@@ -373,7 +390,7 @@ class Screen(private val svc: AgentService) {
                 splitPanes = splitPanes,
                 screenRevision = revisionCounter.incrementAndGet(),
                 contentSerial = contentSerialAtStart,
-            )
+            ).also { it.lastImageW = lastImageW; it.lastImageH = lastImageH }
             cachedTree = blocked
             return blocked
         }
@@ -486,7 +503,7 @@ class Screen(private val svc: AgentService) {
             splitPanes = splitPanes,
             screenRevision = 0,
             contentSerial = if (stampAfter) svc.contentSerial else contentSerialAtStart,
-        )
+        ).also { it.lastImageW = lastImageW; it.lastImageH = lastImageH }
         val prev = cachedTree
         val sameVisualTree = prev != null &&
             prev.pkg == candidate.pkg &&
@@ -555,6 +572,8 @@ class Screen(private val svc: AgentService) {
             if (cachedImageW > 0 && cachedImageH > 0) {
                 somFor.imageW = cachedImageW
                 somFor.imageH = cachedImageH
+                lastImageW = cachedImageW
+                lastImageH = cachedImageH
             }
             return cachedImageBase64
         }
@@ -604,7 +623,14 @@ class Screen(private val svc: AgentService) {
                 svc.noteCaptureNeedsShare()
                 // An older picture stands in only for the very tree it was taken for, never for a
                 // different screen: a frame from a minute ago is worse than no picture at all.
-                return if (rev > 0 && cachedImageRevision == rev) cachedImageBase64 else null
+                if (rev > 0 && cachedImageRevision == rev && cachedImageBase64 != null) {
+                    somFor?.let {
+                        it.imageW = cachedImageW
+                        it.imageH = cachedImageH
+                    }
+                    return cachedImageBase64
+                }
+                return null
             }
         }
         val bmp = captureRawBitmap(allowSplit = isSplit, timeoutMs = 1500, retryOnNull = true) ?: return null
@@ -614,8 +640,19 @@ class Screen(private val svc: AgentService) {
         if (!svc.projectionStream.isLiveFrame(bmp)) bmp.recycle()
         if (rev > 0 && encoded != null) {
             cachedImageRevision = rev
-            cachedImageSom = wantSom
+            cachedImageSom = wantSom && marksFreshNow()
+            cachedImageW = somFor?.imageW ?: 0
+            cachedImageH = somFor?.imageH ?: 0
             cachedImageBase64 = encoded
+        }
+        if (encoded != null) {
+            // The picture is about to be sent: this is the space the next command's numbers live in.
+            val w = somFor?.imageW ?: 0
+            val h = somFor?.imageH ?: 0
+            if (w > 0 && h > 0) {
+                lastImageW = w
+                lastImageH = h
+            }
         }
         return encoded
     }
@@ -717,8 +754,6 @@ class Screen(private val svc: AgentService) {
         // Only a picture that actually reached the JPEG describes the marks that were drawn on it.
         // The size is recorded for every picture, marks or not: the model's numbers are read off this
         // image, and a picture with no size is a picture nobody can map back to the screen.
-        lastImageW = tw
-        lastImageH = th
         somFor?.let {
             it.imageW = tw
             it.imageH = th

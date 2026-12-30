@@ -152,29 +152,20 @@ class Executor(private val svc: AgentService) {
             // picture: 250,368 on a 288x640 picture is the send button. The picture is what it can see,
             // and nothing else is assumed. Without a picture there is nothing to read, and the element
             // table's own numbers (the 0-1000 grid) are what the model has.
-            // The numbers came from the last picture the model was sent. A live turn looks at the tree
-            // before it looks at the picture, so the size travels on the screen, not on this observation.
-            if (live.imageW <= 0 || live.imageH <= 0) {
-                live.imageW = svc.screen.lastImageW
-                live.imageH = svc.screen.lastImageH
-            }
-            if (live.imageW <= 0 || live.imageH <= 0) {
-                refuse("no picture this turn: read the screen first, or use #N")
+            // One space, the same one the table was printed in: picture pixels when there is a picture
+            // (this turn's or the last one sent), the 0-1000 grid when the device cannot show one.
+            if (live.inPictureSpace()) {
+                val iw = if (live.imageW > 0) live.imageW else live.lastImageW
+                val ih = if (live.imageH > 0) live.imageH else live.lastImageH
+                if (a < 0 || b < 0 || a > iw || b > ih) {
+                    refuse("that point is outside the ${iw}x${ih} picture")
+                    return null
+                }
+            } else if (a !in 0..1000 || b !in 0..1000) {
+                refuse("numbers outside the 0-1000 grid")
                 return null
             }
-            val point = if (live.imageW > 0 && live.imageH > 0) {
-                if (a < 0 || b < 0 || a > live.imageW || b > live.imageH) {
-                    refuse("that point is outside the ${live.imageW}x${live.imageH} picture")
-                    return null
-                }
-                pictureToScreen(a, b, live)
-            } else {
-                if (a !in 0..1000 || b !in 0..1000) {
-                    refuse("numbers outside the 0-1000 grid")
-                    return null
-                }
-                live.pxX(a) to live.pxY(b)
-            }
+            val point = live.picturePoint(a, b)
             if (point.first !in 0f..(live.width - 1).toFloat() || point.second !in 0f..(live.height - 1).toFloat()) {
                 refuse("the point is off this screen")
                 return null
@@ -240,8 +231,6 @@ class Executor(private val svc: AgentService) {
      * as the screen scales directly; a picture with a different shape (a letterboxed or cropped frame)
      * is scaled uniformly and centred, so a pixel still lands where the model saw it.
      */
-    private fun pictureToScreen(a: Int, b: Int, live: Observation): Pair<Float, Float> = live.picturePoint(a, b)
-
     /** The top edge of the keyboard in screen pixels, or 0 when it is not showing. */
     private fun keyboardTop(): Int = runCatching {
         svc.windows.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
@@ -1261,6 +1250,13 @@ class Executor(private val svc: AgentService) {
         return Outcome(ok, if (ok) "stroked ${cmd.nums.size / 2} pts" else "stroke failed")
     }
 
+    /** A radius is read off the same picture as the centre: scale it the way the centre was scaled. */
+    private fun scaleRadius(r: Int, obs: Observation): Int {
+        if (!obs.inPictureSpace()) return r
+        val iw = if (obs.imageW > 0) obs.imageW else obs.lastImageW
+        return (r.toFloat() * obs.width / iw.coerceAtLeast(1)).toInt().coerceAtLeast(1)
+    }
+
     private suspend fun drawCircle(cmd: Cmd, obs: Observation): Outcome {
         if (obs.sensitiveSystemDialog) return Outcome(false, "blocked over system permission/install dialog")
         if (cmd.nums.size < 3) return Outcome(false, "circle needs cx cy r [ry]")
@@ -1269,8 +1265,8 @@ class Executor(private val svc: AgentService) {
         val pts = StrokeGeometry.circle(
             cx = (c.first * 1000f / (w - 1).coerceAtLeast(1)).toInt(),
             cy = (c.second * 1000f / (h - 1).coerceAtLeast(1)).toInt(),
-            rx = cmd.nums[2],
-            ry = cmd.nums.getOrNull(3),
+            rx = scaleRadius(cmd.nums[2], obs),
+            ry = cmd.nums.getOrNull(3)?.let { scaleRadius(it, obs) },
             width = w.toFloat(),
             height = h.toFloat(),
         )

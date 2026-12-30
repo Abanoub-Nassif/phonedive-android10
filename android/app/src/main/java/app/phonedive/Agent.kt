@@ -1084,6 +1084,7 @@ class Agent(private val svc: AgentService) {
                     val ref = cmd.ref
                     if (ref != null && !sameNumbered(obs, fresh, ref)) {
                         log("stale #$ref after ${previousBatchCmd.verb} -> re-observing")
+                        task.log += "not run: #$ref no longer points at the same element, look again"
                         task.lookNext = true
                         break
                     }
@@ -1133,7 +1134,7 @@ class Agent(private val svc: AgentService) {
                         val tappedField = cmd.verb == "tap" && (cmd.ref?.let { current.element(it)?.editable } == true || cmd.text?.let { current.findByLabel(it)?.editable } == true)
                         val canLeadBatch = current.calculatorKey(cmd) != null || tappedField
                         if (!canLeadBatch || svc.windowSerial != serial) {
-                            task.log += "not run: the screen changed, look again"
+                            task.log += "not run: look again before the next command"
                             break
                         }
                         previousBatchCmd = cmd
@@ -1268,7 +1269,11 @@ class Agent(private val svc: AgentService) {
                     val b = obs.element(cmd.ref2)?.bounds
                     if (a != null && b != null) floatArrayOf(a.exactCenterX(), a.exactCenterY(), b.exactCenterX(), b.exactCenterY()) else null
                 } else if (cmd.nums.size >= 4) {
-                    floatArrayOf(obs.pxX(cmd.nums[0]), obs.pxY(cmd.nums[1]), obs.pxX(cmd.nums[2]), obs.pxY(cmd.nums[3]))
+                    run {
+                        val a = obs.picturePoint(cmd.nums[0], cmd.nums[1])
+                        val b = obs.picturePoint(cmd.nums[2], cmd.nums[3])
+                        floatArrayOf(a.first, a.second, b.first, b.second)
+                    }
                 } else null
                 pts?.let { svc.overlay.arrow(it[0], it[1], it[2], it[3], cmd.text) }
                 task.log += "${cmd.raw} -> arrow shown"
@@ -1278,7 +1283,10 @@ class Agent(private val svc: AgentService) {
                 val widthDp = cmd.nums.firstOrNull()?.toFloat()?.coerceIn(1f, 16f) ?: 4f
                 val coords = cmd.nums.drop(1)
                 if (coords.size >= 4 && coords.size % 2 == 0) {
-                    val px = FloatArray(coords.size) { i -> if (i % 2 == 0) obs.pxX(coords[i]) else obs.pxY(coords[i]) }
+                    val px = FloatArray(coords.size) { i ->
+                        val p = obs.picturePoint(coords[i - i % 2], coords[i - i % 2 + 1])
+                        if (i % 2 == 0) p.first else p.second
+                    }
                     svc.overlay.inkStroke(cmd.word ?: "blue", widthDp, px)
                 }
                 task.log += "draw -> stroked"

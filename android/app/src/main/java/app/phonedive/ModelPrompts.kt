@@ -239,7 +239,7 @@ object ModelPrompts {
           long #N | long "Label" | long X Y | double #N | double "Label" | double X Y
           drag #A #B | drag X1 Y1 X2 Y2 | swipe X1 Y1 X2 Y2 [MS] | scroll down|up|left|right [#N]
           stroke X1 Y1 X2 Y2 [X3 Y3 ...]         continuous finger stroke (2-32 pts, same picture pixels)
-          circle CX CY R | circle CX CY RX RY    finger-drawn round circle or exact 0-1000 ellipse
+          circle CX CY R | circle CX CY RX RY    finger-drawn round circle (CX CY R in the same pixels)
           type "text" [#N | -> "Field"] | replace "text" [#N | -> "Field"] | type_enter "text" [#N | -> "Field"]
           key clear|backspace|delete|select_all|copy|paste|cut|undo|tab|search|go|next|done|enter
           enter | hide_keyboard | back | home | recents | notifications | quicksettings | screenshot
