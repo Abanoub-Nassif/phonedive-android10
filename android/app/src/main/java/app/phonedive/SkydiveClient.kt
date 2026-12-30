@@ -783,7 +783,7 @@ class SkydiveClient(
             delay(waitMs)
             val app = svc.frontApp()
             if (app == null || app !in hiddenApps || (!certain && !isBlack())) return@launch
-            val hasPassword = svc.screen.tree(forceFresh = true).elements.any { it.node.isPassword }
+            val hasPassword = svc.screen.treeAsync(forceFresh = true).elements.any { it.node.isPassword }
             val opened = nowSec() - actedAtSec < 4.0 && actedIn == before
             if (opened && HiddenScreen.shouldGoBack(before, app, hasPassword)) {
                 svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)

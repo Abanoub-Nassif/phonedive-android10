@@ -217,7 +217,7 @@ class OpenAIRealtimeClient(
     private suspend fun pushScreenNow(force: Boolean, snapshot: Observation? = null): Int = withContext(Dispatchers.Main) {
         if (!sessionReady || closed) return@withContext 0
         val sourceSocket = sockId
-        val obs = snapshot ?: svc.screen.tree()
+        val obs = snapshot ?: svc.screen.treeAsync()
         if (!force && obs.fingerprint == lastFrameFingerprint) return@withContext 0
         lastFrameAt = SystemClock.uptimeMillis()
         val b64 = svc.screen.captureClean(maxDim = 768, quality = 75, somFor = if (svc.prefs.setOfMarks && snapshot != null) obs else null)
@@ -607,13 +607,13 @@ class OpenAIRealtimeClient(
                 onState(AgentState.ACTING, null)
                 val resultText = when (name) {
                     "read_screen" -> {
-                        val obs = svc.screen.tree()
+                        val obs = svc.screen.treeAsync()
                         pushScreenNow(force = true, snapshot = obs)
                         val sid = stampScreen(obs)
                         "[Screen #$sid] App: ${obs.app} (${obs.pkg}), keyboard=${obs.keyboard}\n${obs.describe()}"
                     }
                     "list_apps" -> svc.apps.formatListResponse(args.optString("query"), limit = 25)
-                    "device_info" -> LocalTools.deviceSummary(svc, svc.screen.tree().app)
+                    "device_info" -> LocalTools.deviceSummary(svc, svc.screen.treeAsync().app)
                     "phone_brain" -> when (args.optString("source")) {
                         "otp" -> PhoneBrain.latestOtp() ?: "No recent OTP found in notifications."
                         "clipboard" -> PhoneBrain.readClipboard(svc)
@@ -687,7 +687,7 @@ class OpenAIRealtimeClient(
         if (health is ExecutionHealthVerdict.Paused) {
             return "Actions paused (${health.reason}). No commands ran."
         }
-        val initialObs = svc.screen.tree()
+        val initialObs = svc.screen.treeAsync()
         parsed.firstNotNullOfOrNull { staleRefReason(it, initialObs) }?.let { reason ->
             pushScreenNow(force = true, snapshot = initialObs)
             val sid = stampScreen(initialObs)
@@ -732,7 +732,7 @@ class OpenAIRealtimeClient(
             }
             if (idx + 1 < parsed.size && (cmd.verb in Cmd.SCREEN_CHANGING || cmd.verb in Cmd.DRAWING)) {
                 val next = parsed[idx + 1]
-                val fresh = if (cmd.verb in Cmd.DRAWING && next.verb in Cmd.DRAWING) currentObs else svc.screen.tree(forceFresh = true)
+                val fresh = if (cmd.verb in Cmd.DRAWING && next.verb in Cmd.DRAWING) currentObs else svc.screen.treeAsync(forceFresh = true)
                 if (BatchPolicy.canContinue(cmd, next, currentObs, fresh)) {
                     currentObs = fresh
                     continue
@@ -745,7 +745,7 @@ class OpenAIRealtimeClient(
         val tAct = SystemClock.uptimeMillis()
         svc.awaitIdle(quietMs = 200, maxMs = 1100)
         val tSettle = SystemClock.uptimeMillis()
-        var after = svc.screen.tree(forceFresh = true)
+        var after = svc.screen.treeAsync(forceFresh = true)
         if (parsed.size == 1 && parsed[0].verb == "tap" &&
             after.pkg == initialObs.pkg && after.fingerprint == initialObs.fingerprint &&
             after.windowSerial == initialObs.windowSerial &&
@@ -759,7 +759,7 @@ class OpenAIRealtimeClient(
                 if (retryOut.ok) {
                     log += "auto-retry ${retryCmd.raw} -> ${retryOut.note}"
                     svc.awaitIdle(quietMs = 180, maxMs = 900)
-                    after = svc.screen.tree(forceFresh = true)
+                    after = svc.screen.treeAsync(forceFresh = true)
                 }
             } else {
                 log += "verify: no visible or state change after tap"

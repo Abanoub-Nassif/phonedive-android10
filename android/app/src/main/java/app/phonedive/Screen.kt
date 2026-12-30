@@ -287,6 +287,10 @@ class Screen(private val svc: AgentService) {
                 return cached
             }
         }
+        // Read before the walk, not after: the walk now runs off the main thread while events keep
+        // arriving, and a serial taken at the end would stamp old content as fresh.
+        val windowSerialAtStart = svc.windowSerial
+        val contentSerialAtStart = svc.contentSerial
         val (w, h) = size()
         val screen = Rect(0, 0, w, h)
         val out = ArrayList<Element>()
@@ -326,13 +330,13 @@ class Screen(private val svc: AgentService) {
                 width = w,
                 height = h,
                 keyboard = keyboard,
-                windowSerial = svc.windowSerial,
+                windowSerial = windowSerialAtStart,
                 windowId = winId,
                 sensitiveSystemDialog = true,
                 privateApp = true,
                 splitPanes = splitPanes,
                 screenRevision = revisionCounter.incrementAndGet(),
-                contentSerial = svc.contentSerial,
+                contentSerial = contentSerialAtStart,
             )
             cachedTree = blocked
             return blocked
@@ -428,12 +432,12 @@ class Screen(private val svc: AgentService) {
             width = w,
             height = h,
             keyboard = keyboard,
-            windowSerial = svc.windowSerial,
+            windowSerial = windowSerialAtStart,
             windowId = winId,
             sensitiveSystemDialog = sensitive,
             splitPanes = splitPanes,
             screenRevision = 0,
-            contentSerial = svc.contentSerial,
+            contentSerial = contentSerialAtStart,
         )
         val prev = cachedTree
         val sameVisualTree = prev != null &&
@@ -579,16 +583,14 @@ class Screen(private val svc: AgentService) {
         val ratio = minOf(1f, maxDim.toFloat() / maxOf(bitmap.width, bitmap.height))
         val tw = (bitmap.width * ratio).roundToInt().coerceAtLeast(1)
         val th = (bitmap.height * ratio).roundToInt().coerceAtLeast(1)
-        val scaled = Bitmap.createScaledBitmap(bitmap, tw, th, true)
-        val outBmp = if (somFor != null && somFor.elements.isNotEmpty()) {
-            val mut = scaled.copy(Bitmap.Config.ARGB_8888, true)
-            drawSetOfMarks(mut, somFor)
-            if (scaled !== bitmap) scaled.recycle()
-            mut
-        } else scaled
+        // One mutable bitmap at the final size: the scale and the Set-of-Marks pass used to need two
+        // more full-size copies (~1MB each on a 720p screen).
+        val outBmp = Bitmap.createBitmap(tw, th, Bitmap.Config.ARGB_8888)
+        Canvas(outBmp).drawBitmap(bitmap, null, Rect(0, 0, tw, th), Paint(Paint.FILTER_BITMAP_FLAG))
+        if (somFor != null && somFor.elements.isNotEmpty()) drawSetOfMarks(outBmp, somFor)
         val bytes = ByteArrayOutputStream().also { outBmp.compress(Bitmap.CompressFormat.JPEG, quality, it) }.toByteArray()
         somFor?.let { it.imageW = tw; it.imageH = th }
-        if (outBmp !== bitmap) outBmp.recycle()
+        outBmp.recycle()
         bitmap.recycle()
         return Base64.encodeToString(bytes, Base64.NO_WRAP)
     }

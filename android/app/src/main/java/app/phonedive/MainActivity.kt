@@ -1028,8 +1028,8 @@ class MainActivity : Activity() {
             renderProviders()
             renderVoiceControls()
             renderPermissions()
+            renderMemory()
         }
-        renderMemory()
     }
 
     private fun renderAppLanguageControls() {

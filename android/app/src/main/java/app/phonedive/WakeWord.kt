@@ -233,6 +233,13 @@ class WakeWord(private val context: Context, private val onWake: () -> Unit) {
                 if (rms >= 90.0) activeHangover = 32 // 32 * 80ms = ~2.5s hangover after voice activity!
                 else if (activeHangover > 0) activeHangover--
 
+                // Silence runs no mel and no embedding: 25 ONNX frames a second on a weak CPU was
+                // most of the wake word's battery. The window restarts when speech begins, so it never
+                // mixes silence into the first frame after a pause.
+                if (rms < 90.0 && activeHangover <= 0) {
+                    melBuf.clear(); featBuf.clear(); framesSeen = 0
+                    continue
+                }
                 val mels = runMel(rawWindow) ?: continue
                 for (row in mels) {
                     melBuf.addLast(row)
