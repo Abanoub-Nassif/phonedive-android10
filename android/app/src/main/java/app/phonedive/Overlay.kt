@@ -438,7 +438,9 @@ class Overlay(private val svc: AgentService) {
         }
         // The window is a fixed share of the screen, so the body takes what is left of it and scrolls
         // there: a wrapping window grew past the screen on a long answer and the buttons fell off it.
-        box.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f).apply {
+        // Wrapped until the card is measured: a weight of 1 from the start measured the body to zero
+        // height under an UNSPECIFIED pass, which would have shown a short answer as an empty card.
+        box.addView(scroll, LinearLayout.LayoutParams(-1, -2).apply {
             topMargin = dp(4f).toInt()
         })
 
@@ -492,7 +494,9 @@ class Overlay(private val svc: AgentService) {
         val scrollable = natural > maxH
         // Only a card that is too tall scrolls: then the body takes what is left and the follow-up row
         // stays at the bottom of the card, inside the screen.
-        if (scrollable) scroll.layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
+        if (scrollable) scroll.layoutParams = LinearLayout.LayoutParams(-1, 0, 1f).apply {
+            topMargin = dp(4f).toInt()
+        }
         val cardH = if (natural <= 0 || scrollable) maxH else natural
         val params = WindowManager.LayoutParams(
             (sw * 0.92f).toInt(), if (scrollable) maxH else WindowManager.LayoutParams.WRAP_CONTENT,
