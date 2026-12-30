@@ -378,16 +378,12 @@ class Screen(private val svc: AgentService) {
             }
         }
 
-        // A Long key instead of a string built for every element: this tree is rebuilt every 400ms,
-        // and the old key was a concatenation per node on a phone with one core.
         val scratch = Rect()
-        val seen = HashSet<Long>(64)
+        // A string key on purpose: a hash collision here would silently drop a real element, and an
+        // agent that cannot see a button cannot press it - the worst failure this app can have.
+        val seen = HashSet<String>(256)
         fun add(node: AccessibilityNodeInfo, r: Rect, role: String, label: String, value: String, flags: List<String>) {
-            if (label.isNotEmpty()) {
-                val key = (label.hashCode().toLong() shl 32) or
-                    (((r.centerX() / 12).toLong() shl 16) or (r.centerY() / 12).toLong())
-                if (!seen.add(key)) return
-            }
+            if (label.isNotEmpty() && !seen.add(label + "@" + r.centerX() / 12 + "," + r.centerY() / 12)) return
             val vid = node.viewIdResourceName.orEmpty()
             val isPass = node.isPassword || EditorSecurity.isSensitiveInputType(
                 node.inputType,
@@ -404,8 +400,13 @@ class Screen(private val svc: AgentService) {
             if (++visited > 2500 || out.size >= MAX_ELEMENTS || depth > 60) return
             if (!node.isVisibleToUser) return
             // One scratch Rect for the whole walk: every node used to allocate one just to ask whether
-            // it is on screen. The bounds that are kept are copied at the moment they are kept.
-            val r = scratch.also(node::getBoundsInScreen)
+            // it is on screen. The bounds that are kept are copied at the moment they are kept, and no
+            // line may read r after the children loop - the children have overwritten it by then.
+            // It is emptied first: a call that throws or writes nothing would otherwise leave the
+            // previous node's bounds here and register this element at another element's place.
+            val r = scratch
+            r.setEmpty()
+            if (runCatching { node.getBoundsInScreen(r) }.isFailure) return
             if (!r.intersect(screen) || r.width() < 2 || r.height() < 2) return
             val own = ownLabel(node)
             val actionable = node.isClickable || node.isLongClickable || node.isEditable || node.isCheckable || node.isScrollable
@@ -687,18 +688,22 @@ class Screen(private val svc: AgentService) {
         }
     }
 
-    private var lastAppPkg: String? = null
-    private var lastAppLabel: String? = null
+    /**
+     * One reference, not two fields: tree() runs on several threads, and two separate writes could be
+     * seen as one package with another package's label - a wrong app name that then stays wrong.
+     */
+    private data class AppLabel(val pkg: String, val label: String)
+
+    @Volatile private var lastApp: AppLabel? = null
 
     /** Memoised for the last package only: the tree asks for it every 400ms, the answer never moves. */
     private fun appLabel(pkg: String): String {
-        if (pkg == lastAppPkg) lastAppLabel?.let { return it }
+        lastApp?.let { if (it.pkg == pkg) return it.label }
         val label = runCatching {
             val pm = svc.packageManager
             pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
         }.getOrDefault(pkg)
-        lastAppPkg = pkg
-        lastAppLabel = label
+        lastApp = AppLabel(pkg, label)
         return label
     }
 
@@ -728,7 +733,14 @@ class Screen(private val svc: AgentService) {
             // A label inside a real button is a fine answer here: the caller walks up to the pressable one.
             bestElement?.let { el ->
                 val n = el.node
-                if (runCatching { n.refresh(); n.isVisibleToUser }.getOrDefault(false)) return n
+                // A semicolon here would throw refresh()'s result away and let a dead node through on
+                // its stale isVisibleToUser. The point must still be inside the node after the refresh
+                // (a scroll may have moved it), and the node must still be the same element: a recycled
+                // id that now shows another row would send the tap to the wrong place.
+                val fresh = runCatching {
+                    n.refresh() && n.isVisibleToUser && Rect().also(n::getBoundsInScreen).contains(x, y)
+                }.getOrDefault(false)
+                if (fresh && runCatching { stillMatches(el) }.getOrDefault(false)) return n
             }
         }
         var best: AccessibilityNodeInfo? = null
@@ -790,24 +802,31 @@ class Screen(private val svc: AgentService) {
         val c: CharSequence = node.className ?: ""
         return when {
             node.isEditable -> "field"
-            c.contains("Switch") -> "switch"
-            c.contains("CheckBox") -> "checkbox"
-            c.contains("RadioButton") -> "radio"
-            c.contains("Button") -> "button"
-            c.contains("Image") -> "icon"
+            c.contains(".Switch") -> "switch"
+            c.contains(".CheckBox") -> "checkbox"
+            c.contains(".RadioButton") -> "radio"
+            c.contains(".Button") -> "button"
+            c.contains(".Image") -> "icon"
             node.isScrollable -> "list"
-            c.contains("Tab") -> "tab"
+            c.contains(".Tab") -> "tab"
             else -> "item"
         }
     }
 
-    private fun flags(node: AccessibilityNodeInfo) = buildList {
-        if (node.isCheckable) add(if (node.isChecked) "on" else "off")
-        if (node.isSelected) add("selected")
-        if (node.isFocused && node.isEditable) add("focused")
-        if (node.isScrollable) add("scrolls")
-        if (!node.isEnabled) add("disabled")
-        if (node.isPassword) add("password")
+    private fun flags(node: AccessibilityNodeInfo): List<String> {
+        // Most elements carry no state at all, and an empty list is the answer for them: hand back the
+        // shared one instead of building a list and its backing array for every element of every walk.
+        if (!node.isCheckable && !node.isSelected && !(node.isFocused && node.isEditable) &&
+            !node.isScrollable && node.isEnabled && !node.isPassword
+        ) return emptyList()
+        return buildList {
+            if (node.isCheckable) add(if (node.isChecked) "on" else "off")
+            if (node.isSelected) add("selected")
+            if (node.isFocused && node.isEditable) add("focused")
+            if (node.isScrollable) add("scrolls")
+            if (!node.isEnabled) add("disabled")
+            if (node.isPassword) add("password")
+        }
     }
 
     companion object {
