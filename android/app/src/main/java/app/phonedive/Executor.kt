@@ -126,17 +126,27 @@ class Executor(private val svc: AgentService) {
     private fun refreshPoint(cmd: Cmd, obs: Observation): Pair<Float, Float>? {
         if (svc.windowSerial != obs.windowSerial || svc.screen.activeWindowId() != obs.windowId) return null
         if (cmd.ref == null && cmd.nums.size == 2) {
+            // The snapshot can be older than the screen: the same window can change its content under it.
+            // A point resolved against a stale map lands on whatever moved into that place, which is the
+            // one way a tap still goes somewhere nobody asked for. Resolve against a fresh read instead.
+            val live = if (obs.contentSerial != svc.contentSerial) {
+                val fresh = runCatching { svc.screen.tree(forceFresh = true) }.getOrNull()
+                if (fresh == null || fresh.elements.isEmpty()) {
+                    L.w("Executor", "tap: fresh tree unavailable, resolving against the snapshot")
+                    obs
+                } else fresh
+            } else obs
             val a = cmd.nums[0]
             val b = cmd.nums[1]
             if (a < 0 || b < 0) return null
             // The numbers a model sends are either 0-1000 grid units or pixels read off the picture it
             // was shown. Nothing is assumed: every reading is computed and the one that lands on a real
             // control wins, so a pixel guess can no longer be stretched across the whole screen.
-            val grid = if (a <= 1000 && b <= 1000) obs.pxX(a) to obs.pxY(b) else null
-            val shot = if (obs.imageW > 0 && obs.imageH > 0) {
-                (a.toFloat() * obs.width / obs.imageW) to (b.toFloat() * obs.height / obs.imageH)
+            val grid = if (a <= 1000 && b <= 1000) live.pxX(a) to live.pxY(b) else null
+            val shot = if (live.imageW > 0 && live.imageH > 0) {
+                (a.toFloat() * live.width / live.imageW) to (b.toFloat() * live.height / live.imageH)
             } else null
-            val raw = if (a <= obs.width && b <= obs.height) a.toFloat() to b.toFloat() else null
+            val raw = if (a <= live.width && b <= live.height) a.toFloat() to b.toFloat() else null
             // The prompt asks the model for 0-1000 grid coordinates, so the grid reading is tried
             // first: on a 720px-wide screen a grid number below 720 also fits as a screenshot pixel,
             // and that reading would land somewhere else entirely.
@@ -149,7 +159,7 @@ class Executor(private val svc: AgentService) {
                 logTap("refused", cmd, obs, "reason=numbers out of any range")
                 return null
             }
-            fun onControl(p: Pair<Float, Float>) = obs.elements.any {
+            fun onControl(p: Pair<Float, Float>) = live.elements.any {
                 it.node.isVisibleToUser && it.node.isEnabled &&
                     it.bounds.contains(p.first.toInt(), p.second.toInt())
             }
@@ -161,17 +171,18 @@ class Executor(private val svc: AgentService) {
                 return null
             }
             val (space, chosen) = landed
-            val hit = obs.elements
+            val hit = live.elements
                 .filter { it.node.isVisibleToUser && it.node.isEnabled && it.bounds.contains(chosen.first.toInt(), chosen.second.toInt()) }
                 .minByOrNull { it.bounds.width().toLong() * it.bounds.height() }
             if (hit != null) {
                 logTap("grid-resolved", cmd, obs,
                     "space=$space chosen=(${chosen.first.toInt()},${chosen.second.toInt()}) " +
-                        "element=#${hit.id} bounds=${hit.bounds} point=(${hit.bounds.exactCenterX().toInt()},${hit.bounds.exactCenterY().toInt()})")
+                        "element=#${hit.id} bounds=${hit.bounds} point=(${hit.bounds.exactCenterX().toInt()},${hit.bounds.exactCenterY().toInt()}) " +
+                        "map=${if (live === obs) "snapshot" else "fresh"}")
                 return hit.bounds.exactCenterX() to hit.bounds.exactCenterY()
             }
             // No listed control there: the point may sit on a label inside a real button.
-            val node = svc.screen.nodeAt(chosen.first.toInt(), chosen.second.toInt(), obs)
+            val node = svc.screen.nodeAt(chosen.first.toInt(), chosen.second.toInt(), live)
             if (node == null) {
                 logTap("refused", cmd, obs, "space=$space chosen=(${chosen.first.toInt()},${chosen.second.toInt()}) reason=nothing on screen there")
                 return null

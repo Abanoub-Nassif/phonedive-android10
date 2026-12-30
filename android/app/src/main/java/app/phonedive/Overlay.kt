@@ -131,6 +131,7 @@ class Overlay(private val svc: AgentService) {
             // No keep-awake flag anywhere: the screen keeps its normal timeout.
             WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT,
         ).apply {
@@ -501,7 +502,12 @@ class Overlay(private val svc: AgentService) {
         val params = WindowManager.LayoutParams(
             (sw * 0.92f).toInt(), if (scrollable) maxH else WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            // NOT_FOCUSABLE: a focused overlay window takes BACK and every key away from the app below
+            // it, and the person loses the back button while an answer is on screen. NOT_TOUCH_MODAL:
+            // a touch outside the card belongs to whatever is under it.
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
@@ -511,6 +517,20 @@ class Overlay(private val svc: AgentService) {
             else (sh - cardH - dp(12f).toInt()).coerceAtLeast(dp(72f).toInt())
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN
             title = "PhoneDive answer"
+        }
+
+        // The card stays out of the focus path until the field is touched, and then only this window
+        // becomes focusable: typing needs it, and nothing else about the card does.
+        input.setOnClickListener {
+            if (params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE != 0) {
+                params.flags = params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
+                runCatching { wm.updateViewLayout(box, params) }
+            }
+            input.requestFocus()
+            runCatching {
+                svc.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                    ?.showSoftInput(input, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+            }
         }
 
         // Drag header to reposition anywhere vertically.
@@ -759,7 +779,8 @@ class Overlay(private val svc: AgentService) {
         val p = WindowManager.LayoutParams(
             (svc.screen.size().first * 0.9f).toInt(), WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT,
         ).apply { gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL; y = dp(120f).toInt(); title = "PhoneDive confirm" }
         runCatching { wm.addView(box, p); confirmCard = box }
