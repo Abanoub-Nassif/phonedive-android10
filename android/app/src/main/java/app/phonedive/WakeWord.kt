@@ -199,13 +199,22 @@ class WakeWord(private val context: Context, private val onWake: () -> Unit) {
 
         val pcm = ShortArray(step)
         val rawWindow = FloatArray(step + overlap)
-        // Pre-seed mel buffer with 1.0f exactly like dscripka/openWakeWord!
-        val melBuf = ArrayDeque<FloatArray>(96).apply { repeat(76) { addLast(FloatArray(32) { 1.0f }) } }
-        val featBuf = ArrayDeque<FloatArray>(kwFrames + 8)
-        var framesSeen = 0
+        // Pre-seed mel buffer with 1.0f exactly like dscripka/openWakeWord. One shared row is
+        // enough: the rows are only ever read, and 76 fresh arrays per seed was pure garbage.
+        val melBuf = ArrayDeque<FloatArray>(96).apply { repeat(76) { addLast(SILENCE_MEL_ROW) } }
+        // The classifier needs a full window before it can give a verdict, and it starts on silence
+        // embeddings rather than on an empty window: an empty window made the first "Hey Jarvis"
+        // after the service started wait 16 blocks (1.28s), so the first try was always missed.
+        val silenceEmb = runEmbedding(ArrayDeque<FloatArray>(76).apply { repeat(76) { addLast(SILENCE_MEL_ROW) } })
+            ?: FloatArray(96)
+        val featBuf = ArrayDeque<FloatArray>(kwFrames + 8).apply { repeat(kwFrames) { addLast(silenceEmb) } }
         var activeHangover = 0 // Keeps classifier running 2.5s AFTER speech stops (critical: wake peak arrives post-word!).
-        /** A slow average of the input level, used as the silence threshold. */
-        var noiseFloor = 0.0
+        /**
+         * The quiet end of the signal, used as the silence threshold. It starts at 40 (~-58dBFS)
+         * instead of taking the first block as its seed: a service that comes up while somebody is
+         * talking would set the gate at 2.5x speech on that block and be deaf for several seconds.
+         */
+        var noiseFloor = 40.0
         var lastLogAt = 0L
         var logPeakScore = 0f
         var logPeakRms = 0.0
@@ -233,22 +242,29 @@ class WakeWord(private val context: Context, private val onWake: () -> Unit) {
                 val rms = sqrt(sumSq / step)
                 if (rms > logPeakRms) logPeakRms = rms
                 // A fixed 90 is about -51dBFS, which most street noise sits above, so the saving would
-                // never happen. The floor follows the quiet end of the signal instead.
-                noiseFloor = if (noiseFloor <= 0.0) rms else noiseFloor * 0.98 + rms * 0.02
+                // never happen. The floor follows the quiet end of the signal instead: it learns from
+                // the quiet blocks only, because an average over all the audio learns speech itself as
+                // noise, and a minute of talking then puts the gate above the voice and the wake word
+                // goes deaf for seconds. It falls fast, rises very slowly, and stays inside the range
+                // the mic actually delivers so neither a silent room nor a loud street can break it.
+                if (rms < maxOf(90.0, noiseFloor * 2.5)) noiseFloor = noiseFloor * 0.9 + rms * 0.1
+                else noiseFloor *= 0.999
+                noiseFloor = noiseFloor.coerceIn(30.0, 300.0)
                 val quietRms = maxOf(90.0, noiseFloor * 2.5)
                 if (rms >= quietRms) activeHangover = 32 // 32 * 80ms = ~2.5s hangover after voice activity!
                 else if (activeHangover > 0) activeHangover--
 
                 // Silence runs no mel and no embedding: 25 ONNX frames a second on a weak CPU was
-                // most of the wake word's battery. melBuf is left alone on purpose: it starts as 76
-                // rows of 1.0f, which is the silence the model was trained on, and emptying it would
-                // feed zeros into the embedding for the first blocks after every pause.
+                // most of the wake word's battery. The embedding window goes back to silence here on
+                // purpose: a window that still holds the speech from before the pause scores high on
+                // the very first block after it, so the wake arrived late and the assistant opened on
+                // its own. melBuf is left alone: it starts as 76 rows of 1.0f, the silence the model
+                // was trained on, and re-seeding it every quiet block allocated ~950 arrays a second.
                 if (rms < quietRms && activeHangover <= 0) {
-                    // The embedding window is kept, and the mel rows are put back the way the model
-                    // expects them: emptying either left the classifier with zeros for the first
-                    // blocks after a pause, which is why the wake word missed the first attempt.
-                    melBuf.clear()
-                    repeat(76) { melBuf.addLast(FloatArray(32) { 1.0f }) }
+                    if (featBuf.any { it !== silenceEmb }) {
+                        featBuf.clear()
+                        repeat(kwFrames) { featBuf.addLast(silenceEmb) }
+                    }
                     continue
                 }
                 val mels = runMel(rawWindow) ?: continue
@@ -259,9 +275,8 @@ class WakeWord(private val context: Context, private val onWake: () -> Unit) {
                 val emb = runEmbedding(melBuf) ?: continue
                 featBuf.addLast(emb)
                 if (featBuf.size > kwFrames) featBuf.removeFirst()
-                framesSeen++
 
-                if (featBuf.size < kwFrames || framesSeen < 16 || activeHangover <= 0) continue
+                if (featBuf.size < kwFrames || activeHangover <= 0) continue
 
                 val score = runClassifier(featBuf) ?: continue
                 if (score > logPeakScore) logPeakScore = score
@@ -363,6 +378,8 @@ class WakeWord(private val context: Context, private val onWake: () -> Unit) {
 
     companion object {
         private const val TAG = "PhoneDive"
+        /** The silence mel frame openWakeWord pre-seeds with. Shared, because it is only ever read. */
+        private val SILENCE_MEL_ROW = FloatArray(32) { 1.0f }
         private const val THRESHOLD = 0.35f
         private const val COOLDOWN_MS = 2200L
     }

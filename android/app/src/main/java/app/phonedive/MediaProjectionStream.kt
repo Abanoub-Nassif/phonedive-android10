@@ -123,30 +123,32 @@ class MediaProjectionStream(private val context: Context) {
             if (pixelStride <= 0) return
             val rowPadding = rowStride - pixelStride * image.width
             val paddedW = image.width + rowPadding / pixelStride
-            // stop() recycles the scratch buffers, so nothing below may use them once it has run.
-            if (stopped.get()) return
-            val full = fullBuf?.takeIf { !it.isRecycled && it.width == paddedW && it.height == image.height }
-                ?: runCatching { Bitmap.createBitmap(paddedW, image.height, Bitmap.Config.ARGB_8888) }.getOrNull()
-                    ?: return
-            fullBuf?.let { if (it !== full) it.recycle() }
-            fullBuf = full
-            buf.rewind()
-            full.copyPixelsFromBuffer(buf)
-            val out: Bitmap
-            if (paddedW == image.width) {
-                out = full
-            } else {
-                val dest = frameBuf?.takeIf { !it.isRecycled && it.width == image.width && it.height == image.height }
-                    ?: runCatching { Bitmap.createBitmap(image.width, image.height, Bitmap.Config.ARGB_8888) }.getOrNull()
-                        ?: return
-                frameBuf?.let { if (it !== dest) it.recycle() }
-                frameBuf = dest
-                runCatching { Canvas(dest).drawBitmap(full, 0f, 0f, paint) }
-                out = dest
-            }
+            // The copy runs under the same lock a reader holds while it draws the frame, so nobody
+            // ever sees a half-written buffer (the tearing) and the buffers cannot be swapped
+            // underneath a draw. The copy itself is one memcpy of a 640px frame, so the lock is held
+            // for well under a millisecond and the frame thread is not slowed down by it.
             synchronized(lock) {
                 if (stopped.get()) return
-                cachedFrame?.let { if (it !== out) runCatching { it.recycle() } }
+                val full = fullBuf?.takeIf { !it.isRecycled && it.width == paddedW && it.height == image.height }
+                    ?: runCatching { Bitmap.createBitmap(paddedW, image.height, Bitmap.Config.ARGB_8888) }.getOrNull()
+                        ?: return
+                fullBuf = full
+                buf.rewind()
+                full.copyPixelsFromBuffer(buf)
+                val out: Bitmap
+                if (paddedW == image.width) {
+                    out = full
+                } else {
+                    val dest = frameBuf?.takeIf { !it.isRecycled && it.width == image.width && it.height == image.height }
+                        ?: runCatching { Bitmap.createBitmap(image.width, image.height, Bitmap.Config.ARGB_8888) }.getOrNull()
+                            ?: return
+                    frameBuf = dest
+                    runCatching { Canvas(dest).drawBitmap(full, 0f, 0f, paint) }
+                    out = dest
+                }
+                // The frame being replaced is dropped, never recycled: a reader may still be drawing
+                // it right now, and recycling it there is the "Canvas: trying to use a recycled
+                // bitmap" crash. A buffer only changes when the size does, so the collector is fine.
                 cachedFrame = out
                 lastFrameAtMs = SystemClock.uptimeMillis()
             }
@@ -159,18 +161,23 @@ class MediaProjectionStream(private val context: Context) {
     }
 
     /**
-     * The newest cached frame, or null when nothing is cached yet. It is the live frame, not a copy:
-     * a 720x1600 copy costs 4.6MB per capture. Callers must not recycle it or draw into it.
+     * Runs [block] on the newest frame while the frame lock is held, and returns null when nothing is
+     * cached yet. The frame is never handed out: a 720x1600 copy costs 4.6MB per capture, and a caller
+     * that held the live buffer could recycle it or draw it while the next frame was being copied in.
+     * Keep [block] short: the frame thread waits for the lock while it runs.
      */
-    fun latestBitmap(): Bitmap? {
+    fun <T> withFrame(block: (Bitmap) -> T): T? {
         val reader = imageReader
         if (reader != null && !stopped.get() && minFrameGapMs == 0L) {
             runCatching { drainLatest(reader) }
         }
-        synchronized(lock) {
-            return cachedFrame?.takeIf { !it.isRecycled }
+        return synchronized(lock) {
+            cachedFrame?.takeIf { !it.isRecycled }?.let(block)
         }
     }
+
+    /** True when [b] is the frame the stream is holding right now, so the stream still owns it. */
+    fun isLiveFrame(b: Bitmap): Boolean = synchronized(lock) { cachedFrame === b }
 
     fun stop() {
         val mpToStop: MediaProjection?
@@ -187,10 +194,9 @@ class MediaProjectionStream(private val context: Context) {
             imageReader = null
             projection = null
             thread = null
-            cachedFrame?.recycle()
+            // Dropped, not recycled: a reader may still be drawing this frame right now, and
+            // recycling it under that draw is the crash. The collector takes it once the reader is done.
             cachedFrame = null
-            // The scratch buffers are owned by the frame thread, which may still be inside a copy.
-            // They are dropped here and left to the collector instead of being recycled underneath it.
             fullBuf = null
             frameBuf = null
             lastFrameAtMs = 0L

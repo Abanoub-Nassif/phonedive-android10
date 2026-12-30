@@ -449,17 +449,18 @@ class Screen(private val svc: AgentService) {
             prev.fingerprint == candidate.fingerprint
         val rev = if (sameVisualTree && prev.screenRevision > 0) prev.screenRevision else revisionCounter.incrementAndGet()
         candidate.screenRevision = rev
-        cachedTree = candidate
+        // A stampAfter read takes its serials after the walk, so its content and its stamp do not
+        // belong to each other. Caching it would make the next tree() a cache hit on a mixed tree.
+        if (!stampAfter) cachedTree = candidate
         return candidate
     }
 
     private suspend fun captureRawBitmap(allowSplit: Boolean, timeoutMs: Long, retryOnNull: Boolean): Bitmap? {
         // A private app is never photographed, not even through the screen-sharing stream.
         if (isPrivateNow()) return null
-        // 30 FPS zero-blink fast path when MediaProjection is active (works for ALL providers!).
-        if (svc.projectionStream.isActive) {
-            svc.projectionStream.latestBitmap()?.let { return it }
-        }
+        // The MediaProjection frame is deliberately not returned from here: it is the stream's live
+        // buffer, and a caller that scaled or recycled it crashed the app. Both capture paths draw it
+        // under the stream's own frame lock instead (see captureClean / captureBitmapClean).
         // On Android 10 there is no other way to take a picture: takeScreenshot() starts at 11.
         // Nothing is hidden for a capture that cannot happen, because that is what made the pill
         // blink for ~374 ms per attempt and still returned null.
@@ -515,9 +516,33 @@ class Screen(private val svc: AgentService) {
         val since = SystemClock.uptimeMillis() - lastShotAt
         if (since in 0 until 400 && cachedImageBase64 != null && cachedImageBase64 != "null") return cachedImageBase64
         val isSplit = somFor?.splitPanes?.size?.let { it >= 2 } == true
+        // The projection frame is scaled, marked and encoded while the stream holds its frame lock.
+        // The frame itself never leaves the stream, so the next frame cannot be copied into it and
+        // stop() cannot recycle it in the middle of the draw.
+        if (svc.projectionStream.isActive && !isPrivateNow()) {
+            val fromStream = withContext(Dispatchers.Default) {
+                svc.projectionStream.withFrame { frame -> encode(frame, maxDim, quality, somFor) }
+            }
+            if (fromStream != null) {
+                if (rev > 0) {
+                    cachedImageRevision = rev
+                    cachedImageSom = wantSom
+                    cachedImageBase64 = fromStream
+                }
+                return fromStream
+            }
+            // Nothing is cached yet. Android 10 has no other way to take a picture than this stream.
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+                svc.noteCaptureNeedsShare()
+                return cachedImageBase64
+            }
+        }
         val bmp = captureRawBitmap(allowSplit = isSplit, timeoutMs = 1500, retryOnNull = true) ?: return null
         val encoded = withContext(Dispatchers.Default) { encode(bmp, maxDim, quality, somFor) }
-        if (rev > 0) {
+        // encode() no longer frees its source, because the projection frame is not its to free. A
+        // screenshot from shot()/shotWindow() is a fresh bitmap owned here, and nothing else frees it.
+        if (!svc.projectionStream.isLiveFrame(bmp)) bmp.recycle()
+        if (rev > 0 && encoded != null) {
             cachedImageRevision = rev
             cachedImageSom = wantSom
             cachedImageBase64 = encoded
@@ -530,7 +555,25 @@ class Screen(private val svc: AgentService) {
      * When [targetWidth] and [targetHeight] are provided, scales directly to that exact size in one pass.
      */
     suspend fun captureBitmapClean(maxDim: Int = 1536, targetWidth: Int = 0, targetHeight: Int = 0): Bitmap? {
+        // This caller owns and recycles what it gets, so the live frame is copied under the lock
+        // instead of being handed out: it used to recycle the stream's own buffer.
+        if (svc.projectionStream.isActive && !isPrivateNow()) {
+            val copy = withContext(Dispatchers.Default) {
+                svc.projectionStream.withFrame { frame ->
+                    val out = scaleToTarget(frame, maxDim, targetWidth, targetHeight)
+                    if (out === frame) runCatching { frame.copy(Bitmap.Config.ARGB_8888, false) }.getOrNull() else out
+                }
+            }
+            if (copy != null) return copy
+        }
         val bmp = captureRawBitmap(allowSplit = false, timeoutMs = 1200, retryOnNull = false) ?: return null
+        val scaled = scaleToTarget(bmp, maxDim, targetWidth, targetHeight)
+        if (scaled !== bmp) bmp.recycle()
+        return scaled
+    }
+
+    /** The one scaling rule both capture paths share. Returns [bmp] itself when no scaling is needed. */
+    private fun scaleToTarget(bmp: Bitmap, maxDim: Int, targetWidth: Int, targetHeight: Int): Bitmap {
         val (tw, th) = if (targetWidth > 0 && targetHeight > 0) {
             if (bmp.width == targetWidth && bmp.height == targetHeight) return bmp
             targetWidth to targetHeight
@@ -540,9 +583,7 @@ class Screen(private val svc: AgentService) {
             ((bmp.width * ratio).roundToInt() / 2 * 2).coerceAtLeast(2) to
                 ((bmp.height * ratio).roundToInt() / 2 * 2).coerceAtLeast(2)
         }
-        val scaled = Bitmap.createScaledBitmap(bmp, tw, th, true)
-        if (scaled !== bmp) bmp.recycle()
-        return scaled
+        return Bitmap.createScaledBitmap(bmp, tw, th, true)
     }
 
     @android.annotation.TargetApi(34)
@@ -581,19 +622,26 @@ class Screen(private val svc: AgentService) {
         })
     }
 
-    private fun encode(bitmap: Bitmap, maxDim: Int, quality: Int, somFor: Observation?): String {
+    private fun encode(bitmap: Bitmap, maxDim: Int, quality: Int, somFor: Observation?): String? {
         val ratio = minOf(1f, maxDim.toFloat() / maxOf(bitmap.width, bitmap.height))
         val tw = (bitmap.width * ratio).roundToInt().coerceAtLeast(1)
         val th = (bitmap.height * ratio).roundToInt().coerceAtLeast(1)
         // One mutable bitmap at the final size: the scale and the Set-of-Marks pass used to need two
         // more full-size copies (~1MB each on a 720p screen).
-        val outBmp = Bitmap.createBitmap(tw, th, Bitmap.Config.ARGB_8888)
-        Canvas(outBmp).drawBitmap(bitmap, null, Rect(0, 0, tw, th), Paint(Paint.FILTER_BITMAP_FLAG))
-        if (somFor != null && somFor.elements.isNotEmpty()) drawSetOfMarks(outBmp, somFor)
-        val bytes = ByteArrayOutputStream().also { outBmp.compress(Bitmap.CompressFormat.JPEG, quality, it) }.toByteArray()
+        val outBmp = runCatching { Bitmap.createBitmap(tw, th, Bitmap.Config.ARGB_8888) }.getOrNull() ?: return null
+        // A frame that died between the capture and this draw is a picture lost, not a crash: a
+        // "Canvas: trying to use a recycled bitmap" here used to take the whole app down.
+        val drawn = runCatching {
+            Canvas(outBmp).drawBitmap(bitmap, null, Rect(0, 0, tw, th), Paint(Paint.FILTER_BITMAP_FLAG))
+            if (somFor != null && somFor.elements.isNotEmpty()) drawSetOfMarks(outBmp, somFor)
+        }.isSuccess
+        val bytes = if (!drawn) null else runCatching {
+            ByteArrayOutputStream().also { outBmp.compress(Bitmap.CompressFormat.JPEG, quality, it) }.toByteArray()
+        }.getOrNull()
+        runCatching { outBmp.recycle() }
+        if (bytes == null) return null
+        // Only a picture that actually reached the JPEG describes the marks that were drawn on it.
         somFor?.let { it.imageW = tw; it.imageH = th }
-        outBmp.recycle()
-        // The source is recycled by whoever owns it: the projection stream hands out its live frame.
         return Base64.encodeToString(bytes, Base64.NO_WRAP)
     }
 
