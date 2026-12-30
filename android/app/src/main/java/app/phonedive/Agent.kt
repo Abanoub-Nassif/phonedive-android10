@@ -870,7 +870,8 @@ class Agent(private val svc: AgentService) {
                     // A refused or failed step writes a log line too, so counting lines counted failure
                     // as progress and the loop ran to its limit in silence.
                     val wrote = task.log.drop(prevLogSize)
-                    val worked = wrote.any { it.contains(" -> ") && !it.contains("refused:") && !it.contains("failed") && !it.contains("not understood") }
+                    val worked = wrote.any { it.contains(" -> ") && !it.contains("refused:") && !it.contains("failed") &&
+                        !it.contains("not understood") && !it.contains("skipped") }
                     val madeProgress = worked || task.added.size > prevAddedSize || task.extraContext != prevExtra
                     if (!madeProgress) {
                         if (++noProgressTurns >= 3) {
@@ -954,7 +955,10 @@ class Agent(private val svc: AgentService) {
 
     /** What was asked, for the loop breaker: the verb and its target, never the screen's fingerprint. */
     private fun cmdKey(cmd: Cmd): String =
-        listOf(cmd.verb, cmd.ref?.toString().orEmpty(), cmd.ref2?.toString().orEmpty(), cmd.nums.joinToString(","), cmd.text.orEmpty()).joinToString("|")
+        listOf(
+            cmd.verb, cmd.ref?.toString().orEmpty(), cmd.ref2?.toString().orEmpty(),
+            cmd.nums.joinToString(","), cmd.text.orEmpty(), cmd.word.orEmpty(),
+        ).joinToString("|")
 
     /** `tap #5 "Send"` instead of `tap #5`: a history that does not name the control teaches nothing. */
     private fun cmdLine(cmd: Cmd, obs: Observation): String {
@@ -1068,7 +1072,10 @@ class Agent(private val svc: AgentService) {
                 }
                 if (previousBatchCmd != null) {
                     val fresh = if (previousBatchCmd.verb in Cmd.DRAWING && cmd.verb in Cmd.DRAWING) current else svc.screen.treeAsync(forceFresh = true)
-                    if (!BatchPolicy.canContinue(previousBatchCmd, cmd, current, fresh)) break
+                    if (!BatchPolicy.canContinue(previousBatchCmd, cmd, current, fresh)) {
+                        task.log += "not run: look again before ${cmd.raw.take(40)}"
+                        break
+                    }
                     current = fresh
                     // A #N belongs to the table the model was shown. Once a command has changed the
                     // screen, the fresh table can number its elements differently and the same #N would
@@ -1102,7 +1109,9 @@ class Agent(private val svc: AgentService) {
                 // The key is what was asked, not what the screen looked like: a chat list changes its
                 // fingerprint every second, and a key with the whole-screen fingerprint in it never
                 // matched twice.
-                val attemptKey = cmdKey(cmd)
+                // The screen it ran on is part of the key: the same command is fine again once the
+                // screen has changed, and scroll down / scroll up are different commands.
+                val attemptKey = cmdKey(cmd) + "@" + current.fingerprint
                 val alreadyTried = attemptKey in task.attempted
                 if (cmd.mutating && alreadyTried &&
                     (previousBatchCmd == null || cmd.verb == "type" || cmd.verb == "replace" || cmd.verb == "type_enter")

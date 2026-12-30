@@ -62,7 +62,9 @@ class Executor(private val svc: AgentService) {
         "drag" -> drag(cmd, obs)
         "swipe" -> {
             val n = cmd.nums
-            val ok = swipe(obs.pxX(n[0]), obs.pxY(n[1]), obs.pxX(n[2]), obs.pxY(n[3]), (n.getOrNull(4) ?: 320).toLong().coerceIn(80, 3000))
+            val a = obs.picturePoint(n[0], n[1])
+            val b = obs.picturePoint(n[2], n[3])
+            val ok = swipe(a.first, a.second, b.first, b.second, (n.getOrNull(4) ?: 320).toLong().coerceIn(80, 3000))
             Outcome(ok, if (ok) "swiped" else "swipe failed")
         }
         "stroke" -> drawStroke(cmd, obs)
@@ -113,7 +115,7 @@ class Executor(private val svc: AgentService) {
             val e = obs.element(id) ?: return null
             return e.bounds.exactCenterX() to e.bounds.exactCenterY()
         }
-        if (cmd.nums.size >= 2) return obs.pxX(cmd.nums[0]) to obs.pxY(cmd.nums[1])
+        if (cmd.nums.size >= 2) return obs.picturePoint(cmd.nums[0], cmd.nums[1])
         cmd.text?.takeIf { it.isNotBlank() }?.let { label ->
             val e = findElementByLabel(label, obs) ?: return null
             return e.bounds.exactCenterX() to e.bounds.exactCenterY()
@@ -150,6 +152,16 @@ class Executor(private val svc: AgentService) {
             // picture: 250,368 on a 288x640 picture is the send button. The picture is what it can see,
             // and nothing else is assumed. Without a picture there is nothing to read, and the element
             // table's own numbers (the 0-1000 grid) are what the model has.
+            // The numbers came from the last picture the model was sent. A live turn looks at the tree
+            // before it looks at the picture, so the size travels on the screen, not on this observation.
+            if (live.imageW <= 0 || live.imageH <= 0) {
+                live.imageW = svc.screen.lastImageW
+                live.imageH = svc.screen.lastImageH
+            }
+            if (live.imageW <= 0 || live.imageH <= 0) {
+                refuse("no picture this turn: read the screen first, or use #N")
+                return null
+            }
             val point = if (live.imageW > 0 && live.imageH > 0) {
                 if (a < 0 || b < 0 || a > live.imageW || b > live.imageH) {
                     refuse("that point is outside the ${live.imageW}x${live.imageH} picture")
@@ -228,35 +240,13 @@ class Executor(private val svc: AgentService) {
      * as the screen scales directly; a picture with a different shape (a letterboxed or cropped frame)
      * is scaled uniformly and centred, so a pixel still lands where the model saw it.
      */
-    private fun pictureToScreen(a: Int, b: Int, live: Observation): Pair<Float, Float> {
-        val sx = live.width.toFloat() / live.imageW
-        val sy = live.height.toFloat() / live.imageH
-        if (kotlin.math.abs(sx - sy) <= 0.02f * maxOf(sx, sy)) {
-            return (a * sx) to (b * sy)
-        }
-        val s = minOf(sx, sy)
-        val offX = (live.width - live.imageW * s) / 2f
-        val offY = (live.height - live.imageH * s) / 2f
-        return (a * s + offX) to (b * s + offY)
-    }
+    private fun pictureToScreen(a: Int, b: Int, live: Observation): Pair<Float, Float> = live.picturePoint(a, b)
 
     /** The top edge of the keyboard in screen pixels, or 0 when it is not showing. */
     private fun keyboardTop(): Int = runCatching {
         svc.windows.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
             ?.let { w -> Rect().also(w::getBoundsInScreen).top } ?: 0
     }.getOrDefault(0)
-
-    /**
-     * True when every reading points at the same control. Two numbers that land on the same place, or
-     * on two elements with the same role and label, are one answer; anything else is a disagreement.
-     */
-    private fun sameTargets(elements: List<Element>): Boolean {
-        if (elements.size <= 1) return true
-        val first = elements.first()
-        return elements.all { it.bounds == first.bounds || (it.role == first.role && it.label == first.label) }
-    }
-
-    private fun sameRects(rects: List<Rect>): Boolean = rects.size <= 1 || rects.all { it == rects.first() }
 
     /**
      * A point inside [rect] that is clear of our own windows and still lands on the same control.
@@ -339,6 +329,13 @@ class Executor(private val svc: AgentService) {
         // can answer with a scroll, not a screen we move under its feet.
         val point = refreshPoint(cmd, obs)
         val wanted = cmd.text?.takeIf { it.isNotBlank() } ?: cmd.ref?.let { "#$it" } ?: cmd.verb
+        if (point == null) {
+            // A refused press used to leave the screen untouched with no word at all, which reads as
+            // a dead app. One short line, once per session, then silence.
+            svc.overlay.refuseTapOnce()
+            val why = lastRefusal ?: "the target could not be resolved"
+            return Outcome(false, "refused: $why ($wanted)")
+        }
         // A control the app does not mark clickable still has a real press: its own clickable
         // child or wrapper. Try that before falling back to a plain gesture in its bounds.
         // Only a named control gets the wrapper shortcut. A tap given as numbers has a resolved point
@@ -358,13 +355,6 @@ class Executor(private val svc: AgentService) {
                 L.i("Executor", "no clickable child or parent for this node; using a gesture")
             }
         }
-        if (point == null) {
-            // A refused press used to leave the screen untouched with no word at all, which reads as
-            // a dead app. One short line, once per session, then silence.
-            svc.overlay.refuseTapOnce()
-            val why = lastRefusal ?: "the target could not be resolved"
-            return Outcome(false, "refused: $why ($wanted)")
-        }
         val (x, y) = point
         // Zero-delay tap dispatch (Joyride pattern): cursor animates in parallel instead of stalling 60ms before every tap.
         svc.overlay.cursorTo(x, y, press = true)
@@ -372,7 +362,10 @@ class Executor(private val svc: AgentService) {
         if (gap > 0) {
             delay(gap)
             // A coordinate cannot move; an element can, and only a changed element stops the press.
-            if (cmd.ref != null && refreshPoint(cmd, obs) != (x to y)) {
+            val again = if (cmd.ref != null) refreshPoint(cmd, obs) else null
+            if (cmd.ref != null && (again == null ||
+                    kotlin.math.abs(again.first - x) > 2f || kotlin.math.abs(again.second - y) > 2f)
+            ) {
                 return Outcome(false, "refused: the target moved before the gesture")
             }
         }
@@ -429,7 +422,11 @@ class Executor(private val svc: AgentService) {
             val b = obs.element(cmd.ref2) ?: return Outcome(false, "element #${cmd.ref2} not found")
             floatArrayOf(a.bounds.exactCenterX(), a.bounds.exactCenterY(), b.bounds.exactCenterX(), b.bounds.exactCenterY())
         } else if (cmd.nums.size >= 4) {
-            floatArrayOf(obs.pxX(cmd.nums[0]), obs.pxY(cmd.nums[1]), obs.pxX(cmd.nums[2]), obs.pxY(cmd.nums[3]))
+            run {
+                val a = obs.picturePoint(cmd.nums[0], cmd.nums[1])
+                val b = obs.picturePoint(cmd.nums[2], cmd.nums[3])
+                floatArrayOf(a.first, a.second, b.first, b.second)
+            }
         } else return Outcome(false, "drag needs two targets or 4 coordinates")
 
         svc.overlay.cursorTo(x1, y1, press = true)
@@ -1247,7 +1244,18 @@ class Executor(private val svc: AgentService) {
     private suspend fun drawStroke(cmd: Cmd, obs: Observation): Outcome {
         if (obs.sensitiveSystemDialog) return Outcome(false, "blocked over system permission/install dialog")
         val (w, h) = svc.screen.size()
-        val pts = StrokeGeometry.polyline(cmd.nums, w.toFloat(), h.toFloat())
+        // The stroke's numbers are in the same space as a press: picture pixels when there is a
+        // picture. They are mapped to the screen and handed on as grid equivalents, so the geometry
+        // itself stays a pure function of the screen size.
+        val grid = ArrayList<Int>(cmd.nums.size)
+        var i = 0
+        while (i + 1 < cmd.nums.size) {
+            val (px, py) = obs.picturePoint(cmd.nums[i], cmd.nums[i + 1])
+            grid += (px * 1000f / (w - 1).coerceAtLeast(1)).toInt()
+            grid += (py * 1000f / (h - 1).coerceAtLeast(1)).toInt()
+            i += 2
+        }
+        val pts = StrokeGeometry.polyline(grid, w.toFloat(), h.toFloat())
         if (pts.size < 2) return Outcome(false, "stroke needs at least 2 points")
         val ok = dispatchPath(pts)
         return Outcome(ok, if (ok) "stroked ${cmd.nums.size / 2} pts" else "stroke failed")
@@ -1257,9 +1265,10 @@ class Executor(private val svc: AgentService) {
         if (obs.sensitiveSystemDialog) return Outcome(false, "blocked over system permission/install dialog")
         if (cmd.nums.size < 3) return Outcome(false, "circle needs cx cy r [ry]")
         val (w, h) = svc.screen.size()
+        val c = obs.picturePoint(cmd.nums[0], cmd.nums[1])
         val pts = StrokeGeometry.circle(
-            cx = cmd.nums[0],
-            cy = cmd.nums[1],
+            cx = (c.first * 1000f / (w - 1).coerceAtLeast(1)).toInt(),
+            cy = (c.second * 1000f / (h - 1).coerceAtLeast(1)).toInt(),
             rx = cmd.nums[2],
             ry = cmd.nums.getOrNull(3),
             width = w.toFloat(),

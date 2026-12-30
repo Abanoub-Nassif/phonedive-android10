@@ -93,6 +93,20 @@ class Observation(
     fun pxX(grid: Int) = (grid.coerceIn(0, 1000) * (width - 1) / 1000f)
     fun pxY(grid: Int) = (grid.coerceIn(0, 1000) * (height - 1) / 1000f)
 
+    /**
+     * A number the model read off the picture, as a point on the screen. Same shape scales directly;
+     * a picture of a different shape is scaled uniformly and centred. With no picture the numbers are
+     * the 0-1000 grid, which is all the element table can give.
+     */
+    fun picturePoint(a: Int, b: Int): Pair<Float, Float> {
+        if (imageW <= 0 || imageH <= 0) return pxX(a) to pxY(b)
+        val sx = width.toFloat() / imageW
+        val sy = height.toFloat() / imageH
+        if (kotlin.math.abs(sx - sy) <= 0.02f * maxOf(sx, sy)) return (a * sx) to (b * sy)
+        val s = minOf(sx, sy)
+        return (a * s + (width - imageW * s) / 2f) to (b * s + (height - imageH * s) / 2f)
+    }
+
     fun at(x: Float, y: Float) = elements.filter { it.bounds.contains(x.toInt(), y.toInt()) }
         .minByOrNull { it.bounds.width().toLong() * it.bounds.height() }
 
@@ -242,6 +256,12 @@ class Screen(private val svc: AgentService) {
     @Volatile private var cachedImageRevision = -1
     @Volatile private var cachedImageSom = false
     @Volatile private var cachedImageBase64: String? = null
+    /** The size of the picture held in the cache: a cached picture without a size reads as a grid. */
+    @Volatile private var cachedImageW = 0
+    @Volatile private var cachedImageH = 0
+    /** The size of the last picture actually sent, for a press that arrives with no picture of its own. */
+    @Volatile var lastImageW = 0
+    @Volatile var lastImageH = 0
 
     fun invalidateCache() {
         cachedTree = null
@@ -265,6 +285,12 @@ class Screen(private val svc: AgentService) {
         @Suppress("DEPRECATION")
         wm.defaultDisplay.getRealMetrics(dm)
         return dm.widthPixels to dm.heightPixels
+    }
+
+    /** True when the frame behind the next picture is fresh enough for badges to mean anything. */
+    private fun marksFreshNow(): Boolean {
+        val at = svc.projectionStream.frameAtMs
+        return at == 0L || SystemClock.uptimeMillis() - at < 300L
     }
 
     /** Pictures need Android 11+ or an active MediaProjection grant; Android 10 has neither by default. */
@@ -524,6 +550,12 @@ class Screen(private val svc: AgentService) {
         if (rev > 0 && rev == cachedImageRevision && wantSom == cachedImageSom && cachedImageBase64 != null &&
             somFor != null && somFor.windowSerial == svc.windowSerial && somFor.contentSerial == svc.contentSerial
         ) {
+            // A cached picture still has a size, and without it the numbers the model reads off that
+            // picture would be read as a grid. The cache carries the size with the bytes.
+            if (cachedImageW > 0 && cachedImageH > 0) {
+                somFor.imageW = cachedImageW
+                somFor.imageH = cachedImageH
+            }
             return cachedImageBase64
         }
         // No picture can be taken on this Android version without the screen-sharing grant:
@@ -534,7 +566,13 @@ class Screen(private val svc: AgentService) {
         }
         // A second attempt inside 400 ms cannot show anything new on this hardware.
         val since = SystemClock.uptimeMillis() - lastShotAt
-        if (since in 0 until 400 && cachedImageBase64 != null && cachedImageBase64 != "null") return cachedImageBase64
+        if (since in 0 until 400 && cachedImageBase64 != null && cachedImageBase64 != "null") {
+            if (cachedImageW > 0 && cachedImageH > 0 && somFor != null) {
+                somFor.imageW = cachedImageW
+                somFor.imageH = cachedImageH
+            }
+            return cachedImageBase64
+        }
         val isSplit = somFor?.splitPanes?.size?.let { it >= 2 } == true
         // The projection frame is scaled, marked and encoded while the stream holds its frame lock.
         // The frame itself never leaves the stream, so the next frame cannot be copied into it and
@@ -554,7 +592,9 @@ class Screen(private val svc: AgentService) {
             if (fromStream != null) {
                 if (rev > 0) {
                     cachedImageRevision = rev
-                    cachedImageSom = wantSom
+                    cachedImageSom = wantSom && marksFreshNow()
+                    cachedImageW = somFor?.imageW ?: 0
+                    cachedImageH = somFor?.imageH ?: 0
                     cachedImageBase64 = fromStream
                 }
                 return fromStream
@@ -677,6 +717,8 @@ class Screen(private val svc: AgentService) {
         // Only a picture that actually reached the JPEG describes the marks that were drawn on it.
         // The size is recorded for every picture, marks or not: the model's numbers are read off this
         // image, and a picture with no size is a picture nobody can map back to the screen.
+        lastImageW = tw
+        lastImageH = th
         somFor?.let {
             it.imageW = tw
             it.imageH = th
