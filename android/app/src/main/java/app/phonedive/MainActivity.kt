@@ -993,8 +993,9 @@ class MainActivity : Activity() {
             !needsSetup -> R.string.status_ready
             else -> R.string.status_setup
         })
-        // "Ready" is already the headline, so the pill shows only the other states.
-        statusPill.visibility = if (on || needsSetup) View.VISIBLE else View.GONE
+        // "Ready" is already the headline, so the pill shows only the other states - and the settings
+        // page has its own title, where a second status next to it only crowds the row.
+        statusPill.visibility = if (!showingSettings && (on || needsSetup)) View.VISIBLE else View.GONE
 
         heroCloud.live = on
         heroCloud.alert = AgentService.lastFault != null
@@ -1933,7 +1934,14 @@ class MainActivity : Activity() {
                 Choice(getString(R.string.badge_yolo), getString(R.string.confirm_yolo_about), R.drawable.ic_bolt, yolo) { set(true) },
             ))
         })
-        heroChips.addView(row)
+        // Three chips at their own width came to about 346dp on a 320dp row: the row scrolls, the way
+        // the suggestion row above it does, instead of squeezing one of them into an ellipsis.
+        heroChips.addView(HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            isFillViewport = false
+            clipToPadding = false
+            addView(row)
+        }, LinearLayout.LayoutParams(-1, -2))
     }
 
     private fun showModelSheet() {

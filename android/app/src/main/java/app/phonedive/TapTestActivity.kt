@@ -37,7 +37,12 @@ class TapTestActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        root = FrameLayout(this).apply { setBackgroundColor(Color.parseColor("#0B1220")) }
+        root = FrameLayout(this).apply {
+            setBackgroundColor(DivePalette.SKY_TOP)
+            // A window follows the phone locale; this screen follows the app language, like the rest.
+            layoutDirection = if (Strings.isRtl(Prefs(this@TapTestActivity).appLanguage))
+                View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+        }
         fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
 
         result = TextView(this).apply {
@@ -118,8 +123,10 @@ class TapTestActivity : Activity() {
                         hit[0].roundToInt(), hit[1].roundToInt(), dx, dy)
                 }
                 lines += line
+                // A line appears as its target is measured: four seconds of a still screen told nobody
+                // whether the run was working or stuck.
+                result.text = getString(R.string.tap_test_report_title) + "\n\n" + lines.joinToString("\n")
             }
-            result.text = getString(R.string.tap_test_report_title) + "\n\n" + lines.joinToString("\n")
         }
     }
 

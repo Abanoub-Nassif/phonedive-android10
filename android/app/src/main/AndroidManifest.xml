@@ -48,7 +48,7 @@
 
         <!-- On-device tap accuracy check: known targets, real touch points, logged error in pixels -->
         <activity android:name=".TapTestActivity" android:exported="false"
-            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"/>
+            android:theme="@style/Theme.PhoneDive"/>
 
         <!-- On-device local control & speed benchmark (no AI account or network) -->
         <activity android:name=".SpeedCheckActivity" android:exported="false"
