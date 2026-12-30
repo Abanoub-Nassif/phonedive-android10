@@ -520,8 +520,16 @@ class Screen(private val svc: AgentService) {
         // The frame itself never leaves the stream, so the next frame cannot be copied into it and
         // stop() cannot recycle it in the middle of the draw.
         if (svc.projectionStream.isActive && !isPrivateNow()) {
-            val fromStream = withContext(Dispatchers.Default) {
+            var fromStream = withContext(Dispatchers.Default) {
                 svc.projectionStream.withFrame { frame -> encode(frame, maxDim, quality, somFor) }
+            }
+            if (fromStream == null) {
+                // The stream publishes one frame a second on Android 10, so an empty cache is usually
+                // the next frame arriving rather than a missing grant.
+                delay(120)
+                fromStream = withContext(Dispatchers.Default) {
+                    svc.projectionStream.withFrame { frame -> encode(frame, maxDim, quality, somFor) }
+                }
             }
             if (fromStream != null) {
                 if (rev > 0) {
@@ -534,7 +542,9 @@ class Screen(private val svc: AgentService) {
             // Nothing is cached yet. Android 10 has no other way to take a picture than this stream.
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
                 svc.noteCaptureNeedsShare()
-                return cachedImageBase64
+                // An older picture stands in only for the very tree it was taken for, never for a
+                // different screen: a frame from a minute ago is worse than no picture at all.
+                return if (rev > 0 && cachedImageRevision == rev) cachedImageBase64 else null
             }
         }
         val bmp = captureRawBitmap(allowSplit = isSplit, timeoutMs = 1500, retryOnNull = true) ?: return null

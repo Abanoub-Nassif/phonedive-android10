@@ -206,9 +206,25 @@ class WakeWord(private val context: Context, private val onWake: () -> Unit) {
         // embeddings rather than on an empty window: an empty window made the first "Hey Jarvis"
         // after the service started wait 16 blocks (1.28s), so the first try was always missed.
         val silenceEmb = runEmbedding(ArrayDeque<FloatArray>(76).apply { repeat(76) { addLast(SILENCE_MEL_ROW) } })
-            ?: FloatArray(96)
-        val featBuf = ArrayDeque<FloatArray>(kwFrames + 8).apply { repeat(kwFrames) { addLast(silenceEmb) } }
+        // Read-only everywhere below: the same array is referenced by the whole window, so writing
+        // into it would rewrite the history of every block at once.
+        val silenceRef = silenceEmb ?: FloatArray(96)
+        val featBuf = ArrayDeque<FloatArray>(kwFrames + 8).apply { repeat(kwFrames) { addLast(silenceRef) } }
+        // One check of the loaded model on a full silence window. A model that already scores on
+        // silence cannot be trusted with a window padded by it, so it gets the full 16 voiced blocks
+        // instead of 8. A missing silence embedding (zeros: the models did not load) fails the check
+        // too. This is the only guard against a false wake that a phone is needed to find otherwise.
+        val silenceScore = runClassifier(featBuf)
+        val warmFrames = if (silenceEmb != null && silenceScore != null && silenceScore <= 0.1f) 8 else 16
+        L.i(TAG, "WakeWord warm-up: $warmFrames voiced blocks (silence score=${silenceScore?.let { "%.3f".format(it) } ?: "n/a"})")
         var activeHangover = 0 // Keeps classifier running 2.5s AFTER speech stops (critical: wake peak arrives post-word!).
+        // Voiced blocks since the last silence. Right after a pause the window is mostly copies of the
+        // same silence vector, which is not what the model was trained on, so no verdict is taken
+        // until it holds real audio again. "Hey Jarvis" is 12-16 blocks, so 8 of them still leave the
+        // word inside the window.
+        var realFrames = 0
+        /** True while melBuf holds nothing but the silence rows, so the reset runs once per pause. */
+        var melSeededForSilence = true
         /**
          * The quiet end of the signal, used as the silence threshold. It starts at 40 (~-58dBFS)
          * instead of taking the first block as its seed: a service that comes up while somebody is
@@ -245,28 +261,40 @@ class WakeWord(private val context: Context, private val onWake: () -> Unit) {
                 // never happen. The floor follows the quiet end of the signal instead: it learns from
                 // the quiet blocks only, because an average over all the audio learns speech itself as
                 // noise, and a minute of talking then puts the gate above the voice and the wake word
-                // goes deaf for seconds. It falls fast, rises very slowly, and stays inside the range
-                // the mic actually delivers so neither a silent room nor a loud street can break it.
-                if (rms < maxOf(90.0, noiseFloor * 2.5)) noiseFloor = noiseFloor * 0.9 + rms * 0.1
-                else noiseFloor *= 0.999
+                // goes deaf for seconds. Quiet blocks pull it down fast; a loud block can only lift it
+                // towards half the current level, and the gate is capped at 400 so a shower cannot keep
+                // the classifier running all day on a phone that has to last. It also stays inside the
+                // range the mic actually delivers.
+                var quietRms = maxOf(90.0, minOf(noiseFloor * 2.5, 400.0))
+                if (rms < quietRms) noiseFloor = noiseFloor * 0.9 + rms * 0.1
+                else noiseFloor = (noiseFloor * 1.0005).coerceAtMost(rms * 0.5)
                 noiseFloor = noiseFloor.coerceIn(30.0, 300.0)
-                val quietRms = maxOf(90.0, noiseFloor * 2.5)
+                quietRms = maxOf(90.0, minOf(noiseFloor * 2.5, 400.0))
                 if (rms >= quietRms) activeHangover = 32 // 32 * 80ms = ~2.5s hangover after voice activity!
                 else if (activeHangover > 0) activeHangover--
 
                 // Silence runs no mel and no embedding: 25 ONNX frames a second on a weak CPU was
-                // most of the wake word's battery. The embedding window goes back to silence here on
-                // purpose: a window that still holds the speech from before the pause scores high on
-                // the very first block after it, so the wake arrived late and the assistant opened on
-                // its own. melBuf is left alone: it starts as 76 rows of 1.0f, the silence the model
-                // was trained on, and re-seeding it every quiet block allocated ~950 arrays a second.
+                // most of the wake word's battery. Both windows go back to silence on purpose: a
+                // window that still holds the speech from before the pause scores high on the very
+                // first block after it, so the wake arrived late and the assistant opened on its own.
                 if (rms < quietRms && activeHangover <= 0) {
-                    if (featBuf.any { it !== silenceEmb }) {
-                        featBuf.clear()
-                        repeat(kwFrames) { featBuf.addLast(silenceEmb) }
+                    // Both windows go back to silence, not just the embedding one: mel rows left over
+                    // from before the pause feed a mixed embedding for the first ~10 blocks after it.
+                    // Every row is the same shared array, so this is a re-point, not an allocation, and
+                    // the flag keeps it to once per pause instead of twelve times a second.
+                    if (!melSeededForSilence) {
+                        melBuf.clear()
+                        repeat(76) { melBuf.addLast(SILENCE_MEL_ROW) }
+                        melSeededForSilence = true
                     }
+                    if (featBuf.any { it !== silenceRef }) {
+                        featBuf.clear()
+                        repeat(kwFrames) { featBuf.addLast(silenceRef) }
+                    }
+                    realFrames = 0
                     continue
                 }
+                melSeededForSilence = false
                 val mels = runMel(rawWindow) ?: continue
                 for (row in mels) {
                     melBuf.addLast(row)
@@ -275,8 +303,9 @@ class WakeWord(private val context: Context, private val onWake: () -> Unit) {
                 val emb = runEmbedding(melBuf) ?: continue
                 featBuf.addLast(emb)
                 if (featBuf.size > kwFrames) featBuf.removeFirst()
+                realFrames++
 
-                if (featBuf.size < kwFrames || activeHangover <= 0) continue
+                if (featBuf.size < kwFrames || realFrames < warmFrames || activeHangover <= 0) continue
 
                 val score = runClassifier(featBuf) ?: continue
                 if (score > logPeakScore) logPeakScore = score
@@ -378,7 +407,10 @@ class WakeWord(private val context: Context, private val onWake: () -> Unit) {
 
     companion object {
         private const val TAG = "PhoneDive"
-        /** The silence mel frame openWakeWord pre-seeds with. Shared, because it is only ever read. */
+        /**
+         * The silence mel frame openWakeWord pre-seeds with. Shared by every row of the mel window,
+         * so it is READ-ONLY: writing into it would rewrite the whole window at once.
+         */
         private val SILENCE_MEL_ROW = FloatArray(32) { 1.0f }
         private const val THRESHOLD = 0.35f
         private const val COOLDOWN_MS = 2200L

@@ -41,6 +41,24 @@ class MediaProjectionStream(private val context: Context) {
     private val stopped = AtomicBoolean(true)
     private val lock = Any()
 
+    /**
+     * Asked before a frame is published. The screen reader answers "yes" while a private app is in
+     * front, so its content is never cached and cannot survive for up to a frame after the user
+     * leaves it - which is exactly the hole the old check at capture time left open.
+     */
+    @Volatile var frameBlocked: () -> Boolean = { false }
+    @Volatile private var blockedCheckedAt = 0L
+    @Volatile private var blockedCached = false
+
+    /** The predicate walks accessibility windows, so it is asked at most four times a second. */
+    private fun frameBlockedNow(): Boolean {
+        val now = SystemClock.uptimeMillis()
+        if (now - blockedCheckedAt < 250) return blockedCached
+        blockedCached = runCatching { frameBlocked() }.getOrDefault(false)
+        blockedCheckedAt = now
+        return blockedCached
+    }
+
     private val lowPower = Build.VERSION.SDK_INT < Build.VERSION_CODES.R
     private val minFrameGapMs = if (lowPower) 1_000L else 0L
 
@@ -115,6 +133,12 @@ class MediaProjectionStream(private val context: Context) {
         if (stopped.get()) return
         val image = runCatching { reader.acquireLatestImage() }.getOrNull() ?: return
         try {
+            // A private app is never cached, and whatever was cached before it is dropped: a frame
+            // held from a second ago would hand its content back after the user has left the app.
+            if (frameBlockedNow()) {
+                synchronized(lock) { cachedFrame = null }
+                return
+            }
             if (minFrameGapMs > 0L && SystemClock.uptimeMillis() - lastFrameAtMs < minFrameGapMs) return
             val plane = image.planes.firstOrNull() ?: return
             val buf = plane.buffer
@@ -164,7 +188,9 @@ class MediaProjectionStream(private val context: Context) {
      * Runs [block] on the newest frame while the frame lock is held, and returns null when nothing is
      * cached yet. The frame is never handed out: a 720x1600 copy costs 4.6MB per capture, and a caller
      * that held the live buffer could recycle it or draw it while the next frame was being copied in.
-     * Keep [block] short: the frame thread waits for the lock while it runs.
+     * Keep [block] short: the frame thread waits for the lock while it runs, and never call one of
+     * this class's @Synchronized methods from inside [block] - the lock order here is `this` then
+     * `lock`, and breaking it is a deadlock.
      */
     fun <T> withFrame(block: (Bitmap) -> T): T? {
         val reader = imageReader

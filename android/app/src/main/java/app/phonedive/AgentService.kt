@@ -230,6 +230,9 @@ class AgentService : AccessibilityService(), Voice.Listener {
         overlay = Overlay(this)
         apps = Apps(this)
         projectionStream = MediaProjectionStream(this)
+        // The stream asks this before it publishes: a private app's picture must never sit in the
+        // frame cache, where it could be handed back for up to a second after the user leaves it.
+        projectionStream.frameBlocked = { screen.isPrivateNow() }
         voice = Voice(this, prefs, this)
         wake = WakeWord(this) { onWakeWordDetected() }
         agent = Agent(this)
