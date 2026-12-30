@@ -352,7 +352,9 @@ class MainActivity : Activity() {
             setPaddingRelative(dp(20f), 0, dp(20f), 0)
         }
         // One swipeable row of chips sized to their text: no wrapping, no clipping, one fixed height.
-        dock.addView(HorizontalScrollView(this).apply {
+        // It sits with the hero, not in the dock: at the bottom it left about 150dp of empty sky between
+        // the start button and the row that belongs to it.
+        cockpitMain.addView(HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             clipChildren = false
             clipToPadding = false
@@ -1311,6 +1313,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(14f), dp(13f), dp(14f), dp(13f))
             background = rounded(DivePalette.CARD_FILL, 16f, strokeSubtle)
+            addDiveRipple(16f)
             addView(iconView(Assistants.provider(provider).icon, accentBlue), LinearLayout.LayoutParams(dp(24f), dp(24f)).apply { marginEnd = dp(12f) })
             addView(LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.VERTICAL
@@ -1890,6 +1893,7 @@ class MainActivity : Activity() {
             setTypeface(typeface, Typeface.BOLD)
         })
         if (menu) addView(iconView(R.drawable.ic_expand, textMuted), LinearLayout.LayoutParams(dp(18f), dp(18f)).apply { marginStart = dp(2f) })
+        addDiveRipple(if (primary) 23f else 21f)
         setOnClickListener {
             performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
             onClick(this)
@@ -2078,6 +2082,7 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(12f), dp(11f), dp(12f), dp(11f))
+                addDiveRipple(14f)
                 background = rounded(
                     if (active) 0x1D218DFA else Color.TRANSPARENT,
                     14f,
@@ -2520,6 +2525,7 @@ class MainActivity : Activity() {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(16f), dp(14f), dp(16f), dp(14f))
         background = diveCardDrawable(d, 24f)
+        addDiveRipple(24f)
         applySkyElevation(4f)
     }
 
@@ -3026,6 +3032,7 @@ class MainActivity : Activity() {
         // 14sp of text and 11dp of padding came to about 40dp: a row you tap is a 48dp target.
         minimumHeight = dp(48f)
         setPadding(dp(2f), dp(11f), dp(2f), dp(11f))
+        addDiveRipple(12f)
         setOnClickListener { onClick() }
         addView(TextView(this@MainActivity).apply {
             textAlignment = View.TEXT_ALIGNMENT_VIEW_START

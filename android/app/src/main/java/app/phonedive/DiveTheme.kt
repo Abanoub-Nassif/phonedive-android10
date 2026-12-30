@@ -16,6 +16,8 @@ import android.graphics.Rect
 import android.graphics.Shader
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
+import android.content.res.ColorStateList
 import android.os.Build
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
@@ -68,6 +70,55 @@ object DivePalette {
     /** Section headers in Settings: brighter than the muted body text so they read as headers. */
     const val SECTION_LABEL = 0xFFAFC3DC.toInt()
 
+    // ---- Overlay (accessibility window) colours ----
+    // One source for the colours the overlay draws with. Every value below is the literal it replaced:
+    // these are the same pixels as before, collected so a change is made in one place.
+    const val OVERLAY_TEXT_DIM = 0xFF94A3B8.toInt()
+    /** The overlay's blue. The app's own accent is SKY_BLUE; see the commit that aligns them. */
+    const val OVERLAY_ACCENT = 0xFF3B82F6.toInt()
+    const val OVERLAY_ACCENT_EDGE = 0x553B82F6
+    const val OVERLAY_ACCENT_EDGE_2 = 0x663B82F6
+    const val OVERLAY_ACCENT_FAINT = 0x223B82F6
+    const val OVERLAY_FIELD = 0xFF1E293B.toInt()
+    const val OVERLAY_FIELD_SOFT = 0xE61E293B.toInt()
+    const val OVERLAY_GREEN = 0xFF10B981.toInt()
+    const val OVERLAY_SURFACE = 0xF5111827.toInt()
+    const val OVERLAY_SURFACE_SOFT = 0xF00F172A.toInt()
+    const val OVERLAY_SURFACE_SOFT_2 = 0xF50F172A.toInt()
+    const val OVERLAY_SURFACE_SOFT_3 = 0xED0F172A.toInt()
+    const val OVERLAY_SURFACE_FAINT = 0x3D0F172A
+    const val OVERLAY_SURFACE_FAINT_2 = 0x1A0F172A
+    const val OVERLAY_SURFACE_NONE = 0x000F172A
+    const val OVERLAY_GOLD = 0xFFFFC83D.toInt()
+    const val OVERLAY_AMBER = 0xFFFBBF24.toInt()
+    const val OVERLAY_WARN = 0xFFF59E0B.toInt()
+    const val OVERLAY_WARN_SOFT = 0xCCF59E0B.toInt()
+    const val OVERLAY_RED = 0xFFEF4444.toInt()
+    const val OVERLAY_RED_SOFT = 0xAAEF4444.toInt()
+    const val OVERLAY_RED_DEEP = 0xFFDC2626.toInt()
+    const val OVERLAY_RED_BRIGHT = 0xFFFF383C.toInt()
+    const val OVERLAY_CYAN = 0xFF0EA5E9.toInt()
+    const val OVERLAY_CYAN_BRIGHT = 0xFF00C0E8.toInt()
+    const val OVERLAY_YELLOW = 0xFFFFCC00.toInt()
+    const val OVERLAY_ORANGE = 0xFFFF8D28.toInt()
+    const val OVERLAY_ROSE = 0xFFFB7185.toInt()
+    const val OVERLAY_ROSE_DEEP = 0xFFFF2D55.toInt()
+    const val OVERLAY_TEXT = 0xFFE2E8F0.toInt()
+    const val OVERLAY_TEXT_SOFT = 0xFFCBD5E1.toInt()
+    const val OVERLAY_MAGENTA = 0xFFCB30E0.toInt()
+    const val OVERLAY_INDIGO = 0xFF6366F1.toInt()
+    const val OVERLAY_SLATE = 0xFF475569.toInt()
+    const val OVERLAY_IOS_GREEN = 0xFF34C759.toInt()
+    const val OVERLAY_INK_DEEP = 0xFF161522.toInt()
+    const val OVERLAY_TEAL = 0xFF06B6D4.toInt()
+    const val OVERLAY_BLUE_STRONG = 0xFF0088FF.toInt()
+    const val OVERLAY_WHITE_SOFT = 0xCAFFFFFF.toInt()
+    const val OVERLAY_WHITE_EDGE = 0x44FFFFFF
+    const val OVERLAY_WHITE_FAINT = 0x1FFFFFFF
+    const val OVERLAY_SHADOW_1 = 0xBB000000.toInt()
+    const val OVERLAY_SHADOW_2 = 0xAA000000.toInt()
+    const val OVERLAY_SHADOW_3 = 0x99000000.toInt()
+
 }
 
 /** Configures transparent sunlit edge-to-edge bars with dark status/navigation glyphs. */
@@ -110,6 +161,19 @@ fun diveCardDrawable(d: Float, radiusDp: Float = 24f, strokeColor: Int = DivePal
         cornerRadius = radiusDp * d
         setStroke((1f * d).toInt().coerceAtLeast(1), strokeColor)
     }
+
+/**
+ * A touch ripple for a card or a chip. It goes on the foreground, so the background keeps the fill,
+ * the border and the corner it was given: the pressed state is the only thing that changes.
+ */
+fun View.addDiveRipple(radiusDp: Float, color: Int = 0x33FFFFFF) {
+    val d = resources.displayMetrics.density
+    val mask = GradientDrawable().apply {
+        setColor(0xFFFFFFFF.toInt())
+        cornerRadius = radiusDp * d
+    }
+    foreground = RippleDrawable(ColorStateList.valueOf(color), null, mask)
+}
 
 fun diveFieldDrawable(d: Float, radiusDp: Float = 16f, strokeColor: Int = DivePalette.HAIRLINE): GradientDrawable =
     GradientDrawable().apply {
