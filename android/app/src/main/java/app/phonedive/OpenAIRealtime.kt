@@ -222,6 +222,9 @@ class OpenAIRealtimeClient(
         lastFrameAt = SystemClock.uptimeMillis()
         // The observation always goes in: the picture's size is the space the next command's numbers
         // live in. Only the badges are a preference.
+        // The picture is taken from this tree: a command must be checked against it, not against the
+        // tree the turn reads again afterwards.
+        svc.executor.pictureSource = obs
         val b64 = svc.screen.captureClean(maxDim = 768, quality = 75, somFor = obs, marks = svc.prefs.setOfMarks)
         if (b64 != null && !closed && sourceSocket == sockId && svc.windowSerial == obs.windowSerial && (force || toolsRunning == 0)) {
             lastFrameFingerprint = obs.fingerprint

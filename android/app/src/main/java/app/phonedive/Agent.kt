@@ -1006,6 +1006,7 @@ class Agent(private val svc: AgentService) {
             // The observation goes in every time so the picture records its own size: the model's
             // numbers are read off that picture. Only the marks are optional.
             obs.image = svc.screen.captureClean(maxDim = 960, quality = 78, somFor = obs, marks = useSom)
+            if (obs.image != null) svc.executor.pictureSource = obs
             obs.somAnnotated = useSom && obs.image != null
         }
         return obs

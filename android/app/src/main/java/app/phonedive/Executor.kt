@@ -38,6 +38,12 @@ class Outcome(val ok: Boolean, val note: String)
  */
 class Executor(private val svc: AgentService) {
     private var lastGestureEnd = 0L
+    /**
+     * The tree the last picture was taken from. A live turn reads the tree again after it pushes the
+     * picture, so the observation a command runs against is newer than the picture; the comparison has
+     * to be against the picture's own tree.
+     */
+    @Volatile var pictureSource: Observation? = null
     /** The field that PhoneDive changed last and its earlier text, for undo on Android 11 and 12. */
     private var lastEdit: Pair<AccessibilityNodeInfo, FieldText>? = null
     /** Where PhoneDive left the caret, for the rich web editors that always report it at the start. */
@@ -171,10 +177,19 @@ class Executor(private val svc: AgentService) {
             // nobody asked for. Same control under the point -> the press is the one that was meant;
             // nothing under it in both (canvas, WebView) -> the point is the press. Anything else is a
             // refusal with a reason, never a guess.
-            if (live !== obs) {
-                val before = under(obs, point)
+            val from = pictureSource ?: obs
+            if (from !== live) {
+                val before = under(from, point)
                 val now = under(live, point)
-                if (before != null && now != null && !sameControl(before, now)) {
+                if (!before.known || !now.known) {
+                    // A recycled node makes the answer unknown, and an unknown answer is a refusal:
+                    // pressing on a screen nobody could read is the one thing not to do.
+                    refuse("could not read the screen under the point: take a fresh look")
+                    return null
+                }
+                val b = before.el
+                val n = now.el
+                if (b != null && n != null && !sameControl(b, n)) {
                     refuse("the screen changed since the picture: take a fresh look")
                     return null
                 }
@@ -1263,12 +1278,25 @@ class Executor(private val svc: AgentService) {
         return Outcome(ok, if (ok) "stroked ${cmd.nums.size / 2} pts" else "stroke failed")
     }
 
-    /** The smallest visible element under a point, or null on a canvas or a WebView. */
-    private fun under(obs: Observation, p: Pair<Float, Float>): Element? = runCatching {
-        obs.elements
-            .filter { it.node.isVisibleToUser && it.bounds.contains(p.first.toInt(), p.second.toInt()) }
-            .minByOrNull { it.bounds.width().toLong() * it.bounds.height() }
-    }.getOrNull()
+    /** What sits under a point: known = false when a recycled node made the answer impossible. */
+    private class Under(val known: Boolean, val el: Element?)
+
+    /**
+     * The smallest visible element under a point, or null on a canvas or a WebView. The bounds are
+     * filtered first, because they never touch the node; visibility is read on the candidates only, and
+     * a node the framework recycled makes the whole answer unknown rather than silently empty.
+     */
+    private fun under(obs: Observation, p: Pair<Float, Float>): Under {
+        val cands = obs.elements
+            .filter { it.bounds.contains(p.first.toInt(), p.second.toInt()) }
+            .sortedBy { it.bounds.width().toLong() * it.bounds.height() }
+        if (cands.isEmpty()) return Under(true, null)
+        for (c in cands) {
+            val visible = runCatching { c.node.isVisibleToUser }.getOrNull() ?: return Under(false, null)
+            if (visible) return Under(true, c)
+        }
+        return Under(true, null)
+    }
 
     /** The same control in two trees: the same label and view id, and within two pixels of the same place. */
     private fun sameControl(a: Element, b: Element): Boolean {
