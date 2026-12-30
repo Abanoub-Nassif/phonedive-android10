@@ -508,6 +508,9 @@
     <string name="update_starting">Starting the download…</string>
 
     <string name="update_verifying">Checking the file…</string>
+
+
+    <string name="setup_key_checking">Checking the key…</string>
     <string name="update_progress_fmt">Downloading… %1$d%%</string>
     <string name="update_ready_fmt">Version %1$s is ready to install</string>
     <string name="update_install">Install now</string>

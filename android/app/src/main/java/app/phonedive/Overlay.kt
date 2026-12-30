@@ -224,7 +224,8 @@ class Overlay(private val svc: AgentService) {
         val height = dp(PILL_H).toInt()
         val width = dp(PILL_H + 12f).toInt()
         var x: Int
-        var y = 0
+        // Below the status bar, never inside it: a capsule drawn in the strip sits under the clock.
+        var y = bar
         val edge = dp(4f).toInt()
         val clock = dp(62f).toInt()
         val cutGap = dp(6f).toInt()
@@ -249,8 +250,9 @@ class Overlay(private val svc: AgentService) {
             svc.prefs.pillMoved = false
         }
         if (cut == null) {
-            // No cutout on this phone: sit where the camera would be, clear of the icons.
-            x = clock
+            // No cutout on this phone: sit where the clock would be, clear of the icons, on the side
+            // the language reads from.
+            x = if (Strings.isRtl(svc.prefs.appLanguage)) (screenW - width - clock) else clock
         } else {
             val leftOfCamera = cut.left - cutGap - width
             val rightOfCamera = cut.right + cutGap
@@ -407,7 +409,9 @@ class Overlay(private val svc: AgentService) {
                 textDirection = if (textRtl) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_LTR
             })
         }
-        box.addView(scroll, LinearLayout.LayoutParams(-1, -2).apply {
+        // The window is a fixed share of the screen, so the body takes what is left of it and scrolls
+        // there: a wrapping window grew past the screen on a long answer and the buttons fell off it.
+        box.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f).apply {
             topMargin = dp(4f).toInt()
         })
 
@@ -448,7 +452,7 @@ class Overlay(private val svc: AgentService) {
         // Smart placement: avoid covering the anchored element AND avoid colliding with the right-edge pill!
         val placeAtTop = anchorBounds == null || anchorBounds.centerY() > sh / 2
         val params = WindowManager.LayoutParams(
-            (sw * 0.92f).toInt(), WindowManager.LayoutParams.WRAP_CONTENT,
+            (sw * 0.92f).toInt(), (sh * 0.62f).toInt(),
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT,
@@ -857,6 +861,7 @@ class Overlay(private val svc: AgentService) {
         private var bubbleText: String? = null
         private var bubbleUser = false
         private var bubbleUntil = 0L
+        private var bubbleFrom = 0L
         private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
         private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
         private val text = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = dp(15f); color = Color.WHITE }
@@ -1006,7 +1011,9 @@ class Overlay(private val svc: AgentService) {
         fun clearMarks() { marks.clear(); boxes.clear(); arrows.clear(); inks.clear(); invalidate() }
 
         fun bubble(s: String, user: Boolean, holdMs: Long) {
-            bubbleText = s; bubbleUser = user; bubbleUntil = SystemClock.uptimeMillis() + holdMs; invalidate()
+            bubbleText = s; bubbleUser = user
+            bubbleFrom = SystemClock.uptimeMillis(); bubbleUntil = bubbleFrom + holdMs
+            invalidate()
         }
 
         private fun parseInkColor(name: String): Int = when (name.lowercase()) {
@@ -1201,14 +1208,23 @@ class Overlay(private val svc: AgentService) {
                 for (i in 0 until layout.lineCount) lw = maxOf(lw, layout.getLineWidth(i))
                 val pad = dp(14f)
                 val left = (width - lw) / 2f - pad + offset[0]
-                val top = dp(64f)
+                // Under the capsule when it is on screen, where the eye already is; 64dp is only the
+                // fallback for a frame before the pill has been placed.
+                val top = if (shown && pill.width > 0) {
+                    pill.getLocationOnScreen(pillAt)
+                    pillAt[1] + pill.height + dp(10f)
+                } else dp(64f)
+                // A quarter of a second in, rather than a card that blinks on.
+                val fade = ((now - bubbleFrom) / 150f).coerceIn(0f, 1f)
                 fill.color = if (bubbleUser) 0xE61E293B.toInt() else 0xF00F172A.toInt()
+                fill.alpha = (255 * fade).toInt()
+                text.alpha = (255 * fade).toInt()
                 canvas.drawRoundRect(RectF(left, top, left + lw + pad * 2, top + layout.height + pad * 2), dp(20f), dp(20f), fill)
                 canvas.save()
                 canvas.translate(left + pad - (maxW - lw).let { if (layout.getParagraphDirection(0) == Layout.DIR_RIGHT_TO_LEFT) it else 0f }, top + pad)
                 layout.draw(canvas)
                 canvas.restore()
-                postInvalidateDelayed(bubbleUntil - now)
+                postInvalidateDelayed(if (fade < 1f) 16 else (bubbleUntil - now))
             }
 
             // 8. Smooth Status Capsule Pill (drawn in fixed full-screen layer -> zero resize jump!)
@@ -1518,7 +1534,7 @@ class Overlay(private val svc: AgentService) {
     }
 
     private companion object {
-        const val PILL_H = 44f
+        const val PILL_H = 48f
         const val ANIM_MS = 240L
         const val MIN_DWELL_MS = 280L
         const val CURSOR_W_DP = 40f

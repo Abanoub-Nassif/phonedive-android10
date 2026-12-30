@@ -41,6 +41,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Switch
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import android.view.HapticFeedbackConstants
@@ -1218,8 +1219,8 @@ class MainActivity : Activity() {
                         startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey")))
                     })
                     val keyField = cleanInput(getString(R.string.hint_paste_gemini_key), "", secret = true)
-                    addView(keySaveRow(keyField, getString(R.string.btn_save)) {
-                        keyField.text.toString().trim().takeIf { it.isNotEmpty() }?.let { saveSetupKey(it) }
+                    addView(keySaveRow(keyField, getString(R.string.btn_save)) { btn, spinner ->
+                        keyField.text.toString().trim().takeIf { it.isNotEmpty() }?.let { saveSetupKey(it, btn, spinner) }
                     }, lp(top = 4, bottom = 8))
                 }
                 if (showMoreAi) {
@@ -1244,12 +1245,24 @@ class MainActivity : Activity() {
     }
 
     /** A wrong key would show only later, as a failed first session. */
-    private fun saveSetupKey(key: String) {
+    private fun saveSetupKey(key: String, btn: TextView, spinner: ProgressBar) {
         if (checkingKey) return
         checkingKey = true
+        // A check against the network takes a moment, and the button used to swallow every press in
+        // silence until it came back: it says what it is doing and cannot be pressed again.
+        val idle = btn.text
+        btn.isEnabled = false
+        btn.text = getString(R.string.setup_key_checking)
+        spinner.visibility = View.VISIBLE
+        fun done() {
+            btn.isEnabled = true
+            btn.text = idle
+            spinner.visibility = View.GONE
+        }
         scope.launch {
             val refused = Http.geminiRefuses(key)
             checkingKey = false
+            done()
             if (refused) {
                 Toast.makeText(this@MainActivity, R.string.setup_key_refused, Toast.LENGTH_LONG).show()
                 return@launch
@@ -2128,7 +2141,7 @@ class MainActivity : Activity() {
                 providerConfig.addView(bar, lp(bottom = 6))
                 providerConfig.addView(mutedText(getString(R.string.openai_rt_desc)), lp(bottom = 10))
                 val key = cleanInput(getString(if (prefs.openaiKey != null) R.string.hint_key_saved_update else R.string.hint_openai_key), "", secret = true)
-                providerConfig.addView(keySaveRow(key, getString(R.string.btn_save)) {
+                providerConfig.addView(keySaveRow(key, getString(R.string.btn_save)) { _, _ ->
                     key.text.toString().trim().takeIf { it.isNotEmpty() }?.let {
                         prefs.openaiKey = it; key.setText(""); key.hint = getString(R.string.hint_key_saved)
                         AgentService.instance?.applySettings()
@@ -2145,7 +2158,7 @@ class MainActivity : Activity() {
                     getString(R.string.hint_openrouter_key)
                 }
                 val keyField = cleanInput(hint, "", secret = true)
-                providerConfig.addView(keySaveRow(keyField, getString(R.string.btn_save)) {
+                providerConfig.addView(keySaveRow(keyField, getString(R.string.btn_save)) { _, _ ->
                     keyField.text.toString().trim().takeIf { it.isNotEmpty() }?.let {
                         prefs.openrouterKey = it
                         keyField.setText("")
@@ -2241,7 +2254,7 @@ class MainActivity : Activity() {
                     })), lp(bottom = 10))
                 }
                 val key = cleanInput(getString(if (prefs.geminiKey != null) R.string.hint_key_saved_update else R.string.hint_gemini_key), "", secret = true)
-                providerConfig.addView(keySaveRow(key, getString(R.string.btn_save)) {
+                providerConfig.addView(keySaveRow(key, getString(R.string.btn_save)) { _, _ ->
                     key.text.toString().trim().takeIf { it.isNotEmpty() }?.let {
                         prefs.geminiKey = it; key.setText(""); key.hint = getString(R.string.hint_key_saved)
                         // A key with no provider yet switches to the one it belongs to, and the live
@@ -2255,7 +2268,7 @@ class MainActivity : Activity() {
             }
             "deepseek" -> {
                 val key = cleanInput(getString(if (prefs.deepseekKey != null) R.string.hint_key_saved_update else R.string.hint_deepseek_key), "", secret = true)
-                providerConfig.addView(keySaveRow(key, getString(R.string.btn_save)) {
+                providerConfig.addView(keySaveRow(key, getString(R.string.btn_save)) { _, _ ->
                     key.text.toString().trim().takeIf { it.isNotEmpty() }?.let {
                         prefs.deepseekKey = it; key.setText(""); key.hint = getString(R.string.hint_key_saved)
                         if (!prefs.hasActiveCredentials) prefs.provider = "deepseek"
@@ -2271,7 +2284,7 @@ class MainActivity : Activity() {
                 val u = cleanInput(getString(R.string.hint_bridge_url), prefs.bridgeUrl)
                 providerConfig.addView(m, lp(bottom = 6))
                 providerConfig.addView(e, lp(bottom = 6))
-                providerConfig.addView(keySaveRow(u, getString(R.string.btn_save)) {
+                providerConfig.addView(keySaveRow(u, getString(R.string.btn_save)) { _, _ ->
                     prefs.claudeModel = m.text.toString().trim().ifEmpty { "sonnet" }
                     prefs.claudeEffort = e.text.toString().trim().ifEmpty { "low" }
                     prefs.bridgeUrl = u.text.toString().trim().ifEmpty { "http://127.0.0.1:8765" }
@@ -3039,14 +3052,19 @@ class MainActivity : Activity() {
         if (secret) maskSecret()
     }
 
-    private fun keySaveRow(field: EditText, btnLabel: String, onSave: () -> Unit) = LinearLayout(this).apply {
+    private fun keySaveRow(field: EditText, btnLabel: String, onSave: (TextView, ProgressBar) -> Unit) = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
         addView(field, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(8f) })
+        val spinner = ProgressBar(this@MainActivity, null, android.R.attr.progressBarStyleSmall).apply {
+            visibility = View.GONE
+            indeterminateTintList = android.content.res.ColorStateList.valueOf(accentBlue)
+        }
+        addView(spinner, LinearLayout.LayoutParams(dp(18f), dp(18f)).apply { marginEnd = dp(8f) })
         addView(TextView(this@MainActivity).apply {
             text = btnLabel; textSize = 13f; setTypeface(typeface, Typeface.BOLD); setTextColor(Color.WHITE)
             setPadding(dp(15f), dp(10f), dp(15f), dp(10f))
             background = diveGradientPill(d, DivePalette.SKY_START, DivePalette.SKY_DEEP, 14f)
-            setOnClickListener { onSave() }
+            setOnClickListener { onSave(this, spinner) }
         })
     }
 
