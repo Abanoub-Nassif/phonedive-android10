@@ -28,6 +28,7 @@ import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.TextUtils
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
@@ -82,6 +83,8 @@ class Overlay(private val svc: AgentService) {
     private val canvasView = CanvasView(svc)
     private val pill = PillView(svc)
     private var shown = false
+    /** One short line per session when a press is refused; he does not want the same sentence twice. */
+    private var refusalShown = false
     private var pillParams: WindowManager.LayoutParams? = null
     private var confirmCard: View? = null
     private var confirmAnimator: ValueAnimator? = null
@@ -97,6 +100,7 @@ class Overlay(private val svc: AgentService) {
     fun show() {
         if (shown) return
         shown = true
+        refusalShown = false
         dismissEndPill()
         canvasView.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         pill.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
@@ -316,6 +320,46 @@ class Overlay(private val svc: AgentService) {
         val top = obs.gridY(p.y)
         val bottom = obs.gridY(p.y + p.height)
         return "PhoneDive's own capsule (not in the table, takes any tap under it): x $left-$right, y $top-$bottom on the same grid."
+    }
+
+    /** The capsule's rectangle on screen, in the same pixels the accessibility bounds use. */
+    fun pillRect(): Rect? {
+        if (!shown) return null
+        val p = pillParams ?: return null
+        if (p.width <= 0 || p.height <= 0) return null
+        return Rect(p.x, p.y, p.x + p.width, p.y + p.height)
+    }
+
+    /**
+     * Every rectangle of ours that takes a touch before the app under it does. PhoneDive presses the
+     * screen itself, and a press lands on the topmost window like a finger: a press under our own card
+     * or capsule would drive our window instead of the app. The executor steers around these.
+     */
+    fun touchRects(): List<Rect> {
+        val out = ArrayList<Rect>(4)
+        fun add(v: View?) {
+            if (v == null) return
+            val xy = IntArray(2)
+            val ok = runCatching {
+                if (!v.isShown || v.width <= 0 || v.height <= 0) return
+                v.getLocationOnScreen(xy)
+                true
+            }.getOrDefault(false)
+            if (!ok) return
+            out += Rect(xy[0], xy[1], xy[0] + v.width, xy[1] + v.height)
+        }
+        runCatching { add(answerCard) }
+        runCatching { add(commandBar) }
+        runCatching { add(confirmCard) }
+        runCatching { pillRect()?.let { out += it } }
+        return out
+    }
+
+    /** One short sentence the first time in a session a press is refused: silence reads as a dead app. */
+    fun refuseTapOnce() = main.post {
+        if (!shown || refusalShown) return@post
+        refusalShown = true
+        agentText(svc.getString(R.string.overlay_tap_refused), 2600)
     }
 
     fun hide() {
@@ -603,7 +647,17 @@ class Overlay(private val svc: AgentService) {
         val uiRes = Strings.of(svc, svc.prefs)
         val uiRtl = Strings.isRtl(svc.prefs.appLanguage)
         val (sw, _) = svc.screen.size()
-        val box = LinearLayout(svc).apply {
+        // This bar is the one window of ours that takes the focus, so it is the one that takes BACK.
+        // The field would otherwise hand the key to the app below and leave the bar sitting there.
+        val box = object : LinearLayout(svc) {
+            override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+                if (event.keyCode == KeyEvent.KEYCODE_BACK) {
+                    if (event.action == KeyEvent.ACTION_UP) hideCommandBarNow()
+                    return true
+                }
+                return super.dispatchKeyEvent(event)
+            }
+        }.apply {
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
             // No touch filter here: this card only holds a text field and its send button, and the
             // keyboard sits above it, which the system reports as an obscured window.

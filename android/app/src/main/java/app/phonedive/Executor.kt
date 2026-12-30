@@ -175,11 +175,12 @@ class Executor(private val svc: AgentService) {
                 .filter { it.node.isVisibleToUser && it.node.isEnabled && it.bounds.contains(chosen.first.toInt(), chosen.second.toInt()) }
                 .minByOrNull { it.bounds.width().toLong() * it.bounds.height() }
             if (hit != null) {
+                val point = clearOfOurWindows(hit.bounds, live, "grid", cmd, obs) ?: return null
                 logTap("grid-resolved", cmd, obs,
                     "space=$space chosen=(${chosen.first.toInt()},${chosen.second.toInt()}) " +
-                        "element=#${hit.id} bounds=${hit.bounds} point=(${hit.bounds.exactCenterX().toInt()},${hit.bounds.exactCenterY().toInt()}) " +
+                        "element=#${hit.id} bounds=${hit.bounds} point=(${point.first.toInt()},${point.second.toInt()}) " +
                         "map=${if (live === obs) "snapshot" else "fresh"}")
-                return hit.bounds.exactCenterX() to hit.bounds.exactCenterY()
+                return point
             }
             // No listed control there: the point may sit on a label inside a real button.
             val node = svc.screen.nodeAt(chosen.first.toInt(), chosen.second.toInt(), live)
@@ -190,10 +191,11 @@ class Executor(private val svc: AgentService) {
             val target = pressableFor(node) ?: node
             val r = Rect().also(target::getBoundsInScreen)
             if (r.isEmpty) return null
+            val point = clearOfOurWindows(r, live, "node-at-point", cmd, obs) ?: return null
             logTap("node-at-point", cmd, obs,
                 "space=$space chosen=(${chosen.first.toInt()},${chosen.second.toInt()}) bounds=$r " +
-                    "point=(${r.exactCenterX().toInt()},${r.exactCenterY().toInt()})")
-            return r.exactCenterX() to r.exactCenterY()
+                    "point=(${point.first.toInt()},${point.second.toInt()})")
+            return point
         }
         val el = (if (cmd.ref != null) obs.element(cmd.ref) else obs.findByLabel(cmd.text.orEmpty())) ?: return null
         if (cmd.text != null && !el.label.trim().equals(cmd.text.trim(), true)) return null
@@ -204,9 +206,62 @@ class Executor(private val svc: AgentService) {
         }.getOrNull() ?: return null
         if (bounds.isEmpty || !bounds.intersect(0, 0, obs.width, obs.height) || bounds != el.bounds) return null
         if (!svc.screen.stillMatches(el)) return null
-        logTap("element", cmd, obs, "element=#${el.id} bounds=$bounds point=(${bounds.exactCenterX().toInt()},${bounds.exactCenterY().toInt()})")
-        return bounds.exactCenterX() to bounds.exactCenterY()
+        val point = clearOfOurWindows(bounds, obs, "element", cmd, obs) ?: return null
+        logTap("element", cmd, obs, "element=#${el.id} bounds=$bounds point=(${point.first.toInt()},${point.second.toInt()})")
+        return point
     }
+
+    /**
+     * A point inside [rect] that is clear of our own windows and still lands on the same control.
+     * A press is injected as a real touch, so a window of ours over the target takes it and the app
+     * below never sees it. The point moves inside the control instead: right or left first (the
+     * capsule sits on the right edge), then up or down, then the corners. Every candidate is checked
+     * with nodeAt, and a candidate that resolves to a different element is never used: no clear
+     * candidate means the press is refused, never sent to our own window.
+     */
+    private fun clearOfOurWindows(
+        rect: Rect, live: Observation, stage: String, cmd: Cmd, obs: Observation,
+    ): Pair<Float, Float>? {
+        val centre = rect.exactCenterX() to rect.exactCenterY()
+        val blocked = runCatching { svc.overlay.touchRects() }.getOrDefault(emptyList())
+            .map { Rect(it).apply { inset(-3, -3) } }
+        if (blocked.isEmpty()) return centre
+        fun clear(p: Pair<Float, Float>) = blocked.none { it.contains(p.first.toInt(), p.second.toInt()) }
+        if (clear(centre)) return centre
+        val ix = rect.width() * 0.25f
+        val iy = rect.height() * 0.25f
+        val cx = rect.exactCenterX()
+        val cy = rect.exactCenterY()
+        val candidates = listOf(
+            (rect.right - ix) to cy,
+            (rect.left + ix) to cy,
+            cx to (rect.top + iy),
+            cx to (rect.bottom - iy),
+            (rect.right - ix) to (rect.top + iy),
+            (rect.left + ix) to (rect.top + iy),
+            (rect.right - ix) to (rect.bottom - iy),
+            (rect.left + ix) to (rect.bottom - iy),
+        )
+        for (p in candidates) {
+            if (!rect.contains(p.first.toInt(), p.second.toInt())) continue
+            if (!clear(p)) continue
+            if (!sameControlAt(p, rect, live)) continue
+            logTap("moved-clear", cmd, obs,
+                "stage=$stage rect=$rect from=(${cx.toInt()},${cy.toInt()}) to=(${p.first.toInt()},${p.second.toInt()})")
+            return p
+        }
+        logTap("refused", cmd, obs, "stage=$stage rect=$rect reason=our own window covers it")
+        return null
+    }
+
+    /** True when the topmost node at [p] is [rect] itself, or a label inside the control that fills it. */
+    private fun sameControlAt(p: Pair<Float, Float>, rect: Rect, live: Observation): Boolean = runCatching {
+        val n = svc.screen.nodeAt(p.first.toInt(), p.second.toInt(), live) ?: return false
+        val own = Rect().also { n.getBoundsInScreen(it) }
+        if (own == rect) return true
+        val pressable = pressableFor(n) ?: return false
+        Rect().also { pressable.getBoundsInScreen(it) } == rect
+    }.getOrDefault(false)
 
     /** One line per tap in the log: the ask, the real bounds, the real screen, the point, the path. */
     private fun logTap(stage: String, cmd: Cmd, obs: Observation, extra: String = "") {
@@ -250,7 +305,13 @@ class Executor(private val svc: AgentService) {
                 L.i("Executor", "no clickable child or parent for this node; using a gesture")
             }
         }
-        val (x, y) = point ?: return Outcome(false, "could not find \"$wanted\" on this screen")
+        if (point == null) {
+            // A refused press used to leave the screen untouched with no word at all, which reads as
+            // a dead app. One short line, once per session, then silence.
+            svc.overlay.refuseTapOnce()
+            return Outcome(false, "could not find \"$wanted\" on this screen")
+        }
+        val (x, y) = point
         // Zero-delay tap dispatch (Joyride pattern): cursor animates in parallel instead of stalling 60ms before every tap.
         svc.overlay.cursorTo(x, y, press = true)
         val gap = MIN_TAP_GAP_MS - (SystemClock.uptimeMillis() - lastGestureEnd)

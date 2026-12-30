@@ -278,6 +278,7 @@
     <string name="overlay_chip_live">Live</string>
     <string name="overlay_chip_type">Type</string>
     <string name="hint_type_command">Type a command…</string>
+    <string name="overlay_tap_refused">That press was blocked: the target is not on screen.</string>
     <string name="confirm_say_yes_no">Say Yes or No</string>
     <string name="confirm_countdown_fmt">Proceeding in %1$ds — tap Cancel or say No to stop</string>
     <string name="confirm_proceed_now">Proceed now</string>

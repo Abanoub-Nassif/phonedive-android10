@@ -278,6 +278,7 @@
     <string name="overlay_chip_live">مباشر</string>
     <string name="overlay_chip_type">كتابة</string>
     <string name="hint_type_command">اكتب أمراً…</string>
+    <string name="overlay_tap_refused">الدوسة دي ما اتنفذتش: الهدف مش على الشاشة.</string>
     <string name="confirm_say_yes_no">قل «نعم» أو «لا»</string>
     <string name="confirm_countdown_fmt">المتابعة خلال %1$d ث — اضغط إلغاء أو قل «لا» للإيقاف</string>
     <string name="confirm_proceed_now">متابعة الآن</string>

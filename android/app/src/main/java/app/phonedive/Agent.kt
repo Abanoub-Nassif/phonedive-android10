@@ -948,6 +948,21 @@ class Agent(private val svc: AgentService) {
         while (SystemClock.uptimeMillis() - lastUserTouch < 1100) delay(120)
     }
 
+    /**
+     * True when element [id] is still the same element in a newer table: the same place (within a
+     * couple of pixels), the same label, the same view id. A number that fails this no longer means
+     * what the model was looking at when it wrote it.
+     */
+    private fun sameNumbered(before: Observation, after: Observation, id: Int): Boolean {
+        val a = before.element(id) ?: return false
+        val b = after.element(id) ?: return false
+        val ab = a.bounds
+        val bb = b.bounds
+        val moved = kotlin.math.abs(ab.left - bb.left) > 2 || kotlin.math.abs(ab.top - bb.top) > 2 ||
+            kotlin.math.abs(ab.right - bb.right) > 2 || kotlin.math.abs(ab.bottom - bb.bottom) > 2
+        return !moved && a.label == b.label && a.viewId == b.viewId
+    }
+
     /** Captures element table + crisp 960px Q78 screenshot (with Set-of-Marks when labels are sparse or stuck). */
     private suspend fun look(task: Task?, n: Int): Observation {
         val obs = svc.screen.treeAsync()
@@ -1035,6 +1050,16 @@ class Agent(private val svc: AgentService) {
                     val fresh = if (previousBatchCmd.verb in Cmd.DRAWING && cmd.verb in Cmd.DRAWING) current else svc.screen.treeAsync(forceFresh = true)
                     if (!BatchPolicy.canContinue(previousBatchCmd, cmd, current, fresh)) break
                     current = fresh
+                    // A #N belongs to the table the model was shown. Once a command has changed the
+                    // screen, the fresh table can number its elements differently and the same #N would
+                    // press a different control. The same element in the same place means the number
+                    // still means what the model meant; anything else stops the batch for a fresh look.
+                    val ref = cmd.ref
+                    if (ref != null && !sameNumbered(obs, fresh, ref)) {
+                        log("stale #$ref after ${previousBatchCmd.verb} -> re-observing")
+                        task.lookNext = true
+                        break
+                    }
                 }
                 if (cmd.verb == "ignore") { end = End.IGNORED; break }
                 if (cmd.verb == "answer" || cmd.verb == "point" || cmd.verb == "arrow" || cmd.verb == "box" || cmd.verb == "draw") {
