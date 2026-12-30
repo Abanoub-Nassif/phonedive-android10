@@ -525,8 +525,8 @@ class Screen(private val svc: AgentService) {
             }
             if (fromStream == null) {
                 // The stream publishes one frame a second on Android 10, so an empty cache is usually
-                // the next frame arriving rather than a missing grant.
-                delay(120)
+                // the next frame arriving rather than a missing grant: wait long enough for it to.
+                delay(if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) 300L else 120L)
                 fromStream = withContext(Dispatchers.Default) {
                     svc.projectionStream.withFrame { frame -> encode(frame, maxDim, quality, somFor) }
                 }
@@ -691,7 +691,21 @@ class Screen(private val svc: AgentService) {
      * A button that the app does not mark clickable is still a node here, so a tap can find
      * its real clickable parent or child instead of being refused.
      */
-    fun nodeAt(x: Int, y: Int): AccessibilityNodeInfo? {
+    fun nodeAt(x: Int, y: Int, obs: Observation? = null): AccessibilityNodeInfo? {
+        // The observation that led here already holds every visible element with its bounds in screen
+        // coordinates, so a tap point that lands on one is answered without touching the tree at all:
+        // the walk below reads every window and every node of the screen for one tap.
+        if (obs != null) {
+            var bestElement: Element? = null
+            var bestElementArea = Long.MAX_VALUE
+            for (e in obs.elements) {
+                if (!e.bounds.contains(x, y)) continue
+                val area = e.bounds.width().toLong() * e.bounds.height()
+                if (area <= bestElementArea) { bestElement = e; bestElementArea = area }
+            }
+            // A label inside a real button is a fine answer: the caller walks up to the pressable one.
+            bestElement?.let { return it.node }
+        }
         var best: AccessibilityNodeInfo? = null
         var bestArea = Long.MAX_VALUE
         fun walk(n: AccessibilityNodeInfo, depth: Int) {

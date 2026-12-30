@@ -171,7 +171,7 @@ class Executor(private val svc: AgentService) {
                 return hit.bounds.exactCenterX() to hit.bounds.exactCenterY()
             }
             // No listed control there: the point may sit on a label inside a real button.
-            val node = svc.screen.nodeAt(chosen.first.toInt(), chosen.second.toInt())
+            val node = svc.screen.nodeAt(chosen.first.toInt(), chosen.second.toInt(), obs)
             if (node == null) {
                 logTap("refused", cmd, obs, "space=$space chosen=(${chosen.first.toInt()},${chosen.second.toInt()}) reason=nothing on screen there")
                 return null
@@ -345,7 +345,7 @@ class Executor(private val svc: AgentService) {
         cmd.ref?.let { id -> return@runCatching obs.element(id)?.node }
         cmd.text?.takeIf { it.isNotBlank() }?.let { label -> return@runCatching findElementByLabel(label, obs)?.node }
         if (cmd.nums.size == 2) {
-            return@runCatching svc.screen.nodeAt(obs.pxX(cmd.nums[0]).toInt(), obs.pxY(cmd.nums[1]).toInt())
+            return@runCatching svc.screen.nodeAt(obs.pxX(cmd.nums[0]).toInt(), obs.pxY(cmd.nums[1]).toInt(), obs)
         }
         null
     }.getOrNull()
