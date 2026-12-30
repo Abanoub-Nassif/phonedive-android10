@@ -144,6 +144,14 @@ class Overlay(private val svc: AgentService) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) setFitInsetsTypes(0)
             title = "PhoneDive pill"
         }
+        // The capsule grows with its label, but its window was one fixed size: whatever the capsule
+        // drew to the left of that window could not be touched, and a tap on it arrived as a tap
+        // outside the pill. Size the window to what is actually drawn, never wider than the screen.
+        pill.ensureTextWidth()
+        pillParams?.let { p ->
+            val (sw, _) = svc.screen.size()
+            p.width = maxOf(p.width, pill.drawnWidth().toInt().coerceAtMost(sw))
+        }
         if (runCatching { wm.addView(pill, pillParams) }.isFailure) {
             runCatching { wm.removeView(canvasView) }
             shown = false
@@ -1318,6 +1326,11 @@ class Overlay(private val svc: AgentService) {
 
         /** How wide the capsule is actually drawn (the text can be wider than its window). */
         fun drawnWidth(): Float = maxOf(fromW, toW, width.toFloat())
+
+        /** Measures the label before the first frame, so its window can be sized to the capsule. */
+        fun ensureTextWidth() {
+            if (toW == 0f) { toW = widthOf(currentText()); fromW = toW }
+        }
 
         private fun progress(start: Long = t0) = if (start == 0L) 1f else ((SystemClock.uptimeMillis() - start) / ANIM_MS.toFloat()).coerceIn(0f, 1f)
 

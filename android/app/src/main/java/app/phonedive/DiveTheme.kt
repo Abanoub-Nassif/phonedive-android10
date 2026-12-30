@@ -111,7 +111,7 @@ fun View.applySkyElevation(elevationDp: Float, spotTint: Int = 0x330C1E38) {
     }
 }
 
-fun diveCardDrawable(d: Float, radiusDp: Float = 24f, strokeColor: Int = Color.WHITE, fillColor: Int = DivePalette.CARD_FILL): GradientDrawable =
+fun diveCardDrawable(d: Float, radiusDp: Float = 24f, strokeColor: Int = DivePalette.HAIRLINE, fillColor: Int = DivePalette.CARD_FILL): GradientDrawable =
     GradientDrawable().apply {
         setColor(fillColor)
         cornerRadius = radiusDp * d

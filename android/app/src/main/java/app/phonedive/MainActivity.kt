@@ -353,7 +353,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPaddingRelative(dp(20f), dp(6f), dp(6f), dp(6f))
-            background = diveCardDrawable(d, 999f, Color.WHITE, bgField)
+            background = diveCardDrawable(d, 999f, DivePalette.HAIRLINE, bgField)
             applySkyElevation(6f)
         }
         val quickInput = EditText(this).apply {
@@ -1274,7 +1274,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(14f), dp(13f), dp(14f), dp(13f))
-            background = rounded(Color.WHITE, 16f, strokeSubtle)
+            background = rounded(DivePalette.CARD_FILL, 16f, strokeSubtle)
             addView(iconView(Assistants.provider(provider).icon, accentBlue), LinearLayout.LayoutParams(dp(24f), dp(24f)).apply { marginEnd = dp(12f) })
             addView(LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.VERTICAL
@@ -1838,7 +1838,7 @@ class MainActivity : Activity() {
         gravity = Gravity.CENTER_VERTICAL
         minimumHeight = dp(if (primary) 46f else 42f)
         setPaddingRelative(dp(if (primary) 16f else 13f), 0, dp(if (menu) 9f else 15f), 0)
-        background = diveCardDrawable(d, 999f, if (primary) DivePalette.SKY_BLUE else Color.WHITE, bgCard)
+        background = diveCardDrawable(d, 999f, if (primary) DivePalette.SKY_BLUE else DivePalette.HAIRLINE, bgCard)
         applySkyElevation(if (primary) 5f else 2f, 0x260C1E38)
         val iconSize = dp(if (primary) 20f else 17f)
         addView(iconView(icon, if (primary) accentBlue else textMuted), LinearLayout.LayoutParams(iconSize, iconSize).apply { marginEnd = dp(8f) })
@@ -1938,7 +1938,7 @@ class MainActivity : Activity() {
         val cardBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16f), dp(14f), dp(16f), dp(14f))
-            background = diveCardDrawable(d, 22f, 0x66D93F41, 0xEEFFFFFF.toInt())
+            background = diveCardDrawable(d, 22f, 0x66D93F41, 0xF21F1B2E.toInt())
             applySkyElevation(4f, 0x33D93F41)
         }
         val titleRes = when (fault.code) {
