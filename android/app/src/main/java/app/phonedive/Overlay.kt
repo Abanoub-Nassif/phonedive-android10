@@ -220,7 +220,7 @@ class Overlay(private val svc: AgentService) {
     fun dockPill(force: Boolean = false) = main.post {
         val p = pillParams ?: return@post
         if (!shown) return@post
-        val screenW = svc.resources.displayMetrics.widthPixels
+        val screenW = svc.screen.size().first
         // The capsule is as wide as its label, wherever the pill sits. While he is dragging it the place
         // is his, but the window still follows the label: a frozen window is the untouchable part again.
         val width = maxOf(dp(PILL_H + 12f).toInt(), pill.capsuleWidth().toInt()).coerceAtMost(screenW)
@@ -325,9 +325,20 @@ class Overlay(private val svc: AgentService) {
     /** The capsule's rectangle on screen, in the same pixels the accessibility bounds use. */
     fun pillRect(): Rect? {
         if (!shown) return null
-        val p = pillParams ?: return null
-        if (p.width <= 0 || p.height <= 0) return null
-        return Rect(p.x, p.y, p.x + p.width, p.y + p.height)
+        val xy = IntArray(2)
+        var w = 0
+        var h = 0
+        val ok = runCatching {
+            if (!pill.isShown) return null
+            pill.getLocationOnScreen(xy)
+            w = pill.width
+            h = pill.height
+            w > 0 && h > 0
+        }.getOrDefault(false)
+        if (!ok) return null
+        // The real position, not the gravity we set: gravity is applied by the window manager and the
+        // capsule is re-docked, so params.x/y is not where the capsule is drawn.
+        return Rect(xy[0], xy[1], xy[0] + w, xy[1] + h)
     }
 
     /**
@@ -616,6 +627,11 @@ class Overlay(private val svc: AgentService) {
     }
 
     fun hideAnswer() = main.post { hideAnswerNow() }
+
+    /** Where the full-screen canvas window actually sits, for the press log. */
+    fun canvasOrigin(out: IntArray) {
+        runCatching { canvasView.getLocationOnScreen(out) }
+    }
 
     /** The card takes the focus from the app below it. Returns true when a card was open. */
     suspend fun closeAnswer(): Boolean = withContext(Dispatchers.Main) {

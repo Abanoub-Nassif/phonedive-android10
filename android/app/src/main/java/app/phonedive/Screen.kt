@@ -68,6 +68,8 @@ class Observation(
     /** The size of the JPEG the model actually sees, so its pixel numbers can be mapped back to the screen. */
     var imageW = 0
     var imageH = 0
+    /** When the picture was produced, in uptime ms: a picture older than the table is a trap. */
+    var frameAt = 0L
     /** False on Android 10 without a screen-sharing grant: no picture is possible at all. */
     var imagesPossible: Boolean = true
 
@@ -86,8 +88,8 @@ class Observation(
 
     fun element(id: Int) = elements.getOrNull(id - 1)
 
-    fun gridX(px: Int) = (px * 1000L / width).toInt().coerceIn(0, 1000)
-    fun gridY(px: Int) = (px * 1000L / height).toInt().coerceIn(0, 1000)
+    fun gridX(px: Int) = (px * 1000L / (width - 1).coerceAtLeast(1)).toInt().coerceIn(0, 1000)
+    fun gridY(px: Int) = (px * 1000L / (height - 1).coerceAtLeast(1)).toInt().coerceIn(0, 1000)
     fun pxX(grid: Int) = (grid.coerceIn(0, 1000) * (width - 1) / 1000f)
     fun pxY(grid: Int) = (grid.coerceIn(0, 1000) * (height - 1) / 1000f)
 
@@ -167,7 +169,13 @@ class Observation(
             append('#').append(e.id).append(' ').append(e.role)
             if (e.label.isNotEmpty()) append(' ').append(quote(e.label))
             if (e.value.isNotEmpty()) append(" = ").append(quote(e.value))
-            append(" (").append(gridX(e.bounds.centerX())).append(',').append(gridY(e.bounds.centerY())).append(')')
+            // The same space the model reads off the picture: a pixel of the picture it was sent.
+            // With no picture there is nothing to read, and the 0-1000 grid is what it has.
+            val cx = e.bounds.centerX()
+            val cy = e.bounds.centerY()
+            val px = if (imageW > 0) cx * imageW / width.coerceAtLeast(1) else gridX(cx)
+            val py = if (imageH > 0) cy * imageH / height.coerceAtLeast(1) else gridY(cy)
+            append(" (").append(px).append(',').append(py).append(')')
             SplitState.paneTagForPoint(e.bounds.centerX(), e.bounds.centerY(), splitPanes)?.let {
                 append(" [").append(it).append(']')
             }
@@ -383,8 +391,10 @@ class Screen(private val svc: AgentService) {
         // agent that cannot see a button cannot press it - the worst failure this app can have.
         val seen = HashSet<String>(256)
         fun add(node: AccessibilityNodeInfo, r: Rect, role: String, label: String, value: String, flags: List<String>) {
-            if (label.isNotEmpty() && !seen.add(label + "@" + r.centerX() / 12 + "," + r.centerY() / 12)) return
             val vid = node.viewIdResourceName.orEmpty()
+            // Two elements with the same text are the same element only when they sit within a few
+            // pixels of each other and come from the same view: a 12px bucket dropped a real button.
+            if (label.isNotEmpty() && !seen.add(label + "@" + r.centerX() / 4 + "," + r.centerY() / 4 + "#" + vid)) return
             val isPass = node.isPassword || EditorSecurity.isSensitiveInputType(
                 node.inputType,
                 label,
@@ -508,9 +518,9 @@ class Screen(private val svc: AgentService) {
      * unless split-screen is active (in which case full-display capture shows both panes).
      * When [somFor] is provided, draws compact Set-of-Marks (#N) badges on the image sent to the VLM.
      */
-    suspend fun captureClean(maxDim: Int = 960, quality: Int = 78, somFor: Observation? = null): String? {
+    suspend fun captureClean(maxDim: Int = 960, quality: Int = 78, somFor: Observation? = null, marks: Boolean = true): String? {
         val rev = somFor?.screenRevision ?: -1
-        val wantSom = somFor != null && somFor.elements.isNotEmpty()
+        val wantSom = marks && somFor != null && somFor.elements.isNotEmpty()
         if (rev > 0 && rev == cachedImageRevision && wantSom == cachedImageSom && cachedImageBase64 != null &&
             somFor != null && somFor.windowSerial == svc.windowSerial && somFor.contentSerial == svc.contentSerial
         ) {
@@ -531,14 +541,14 @@ class Screen(private val svc: AgentService) {
         // stop() cannot recycle it in the middle of the draw.
         if (svc.projectionStream.isActive && !isPrivateNow()) {
             var fromStream = withContext(Dispatchers.Default) {
-                svc.projectionStream.withFrame { frame -> encode(frame, maxDim, quality, somFor) }
+                svc.projectionStream.withFrame { frame -> encode(frame, maxDim, quality, somFor, marks) }
             }
             if (fromStream == null) {
                 // The stream publishes one frame a second on Android 10, so an empty cache is usually
                 // the next frame arriving rather than a missing grant: wait long enough for it to.
                 delay(if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) 300L else 120L)
                 fromStream = withContext(Dispatchers.Default) {
-                    svc.projectionStream.withFrame { frame -> encode(frame, maxDim, quality, somFor) }
+                    svc.projectionStream.withFrame { frame -> encode(frame, maxDim, quality, somFor, marks) }
                 }
             }
             if (fromStream != null) {
@@ -558,7 +568,7 @@ class Screen(private val svc: AgentService) {
             }
         }
         val bmp = captureRawBitmap(allowSplit = isSplit, timeoutMs = 1500, retryOnNull = true) ?: return null
-        val encoded = withContext(Dispatchers.Default) { encode(bmp, maxDim, quality, somFor) }
+        val encoded = withContext(Dispatchers.Default) { encode(bmp, maxDim, quality, somFor, marks) }
         // encode() no longer frees its source, because the projection frame is not its to free. A
         // screenshot from shot()/shotWindow() is a fresh bitmap owned here, and nothing else frees it.
         if (!svc.projectionStream.isLiveFrame(bmp)) bmp.recycle()
@@ -642,7 +652,7 @@ class Screen(private val svc: AgentService) {
         })
     }
 
-    private fun encode(bitmap: Bitmap, maxDim: Int, quality: Int, somFor: Observation?): String? {
+    private fun encode(bitmap: Bitmap, maxDim: Int, quality: Int, somFor: Observation?, marks: Boolean = true): String? {
         val ratio = minOf(1f, maxDim.toFloat() / maxOf(bitmap.width, bitmap.height))
         val tw = (bitmap.width * ratio).roundToInt().coerceAtLeast(1)
         val th = (bitmap.height * ratio).roundToInt().coerceAtLeast(1)
@@ -651,9 +661,13 @@ class Screen(private val svc: AgentService) {
         val outBmp = runCatching { Bitmap.createBitmap(tw, th, Bitmap.Config.ARGB_8888) }.getOrNull() ?: return null
         // A frame that died between the capture and this draw is a picture lost, not a crash: a
         // "Canvas: trying to use a recycled bitmap" here used to take the whole app down.
+        // Badges drawn from the current table onto a frame that is a second old point at rows that have
+        // already scrolled away: on a stale frame the picture carries no badges at all.
+        val frameAge = svc.projectionStream.frameAtMs.let { if (it > 0L) SystemClock.uptimeMillis() - it else 0L }
+        val marksFresh = marks && (svc.projectionStream.frameAtMs == 0L || frameAge < 300L)
         val drawn = runCatching {
             Canvas(outBmp).drawBitmap(bitmap, null, Rect(0, 0, tw, th), Paint(Paint.FILTER_BITMAP_FLAG))
-            if (somFor != null && somFor.elements.isNotEmpty()) drawSetOfMarks(outBmp, somFor)
+            if (marksFresh && somFor != null && somFor.elements.isNotEmpty()) drawSetOfMarks(outBmp, somFor)
         }.isSuccess
         val bytes = if (!drawn) null else runCatching {
             ByteArrayOutputStream().also { outBmp.compress(Bitmap.CompressFormat.JPEG, quality, it) }.toByteArray()
@@ -661,7 +675,13 @@ class Screen(private val svc: AgentService) {
         runCatching { outBmp.recycle() }
         if (bytes == null) return null
         // Only a picture that actually reached the JPEG describes the marks that were drawn on it.
-        somFor?.let { it.imageW = tw; it.imageH = th }
+        // The size is recorded for every picture, marks or not: the model's numbers are read off this
+        // image, and a picture with no size is a picture nobody can map back to the screen.
+        somFor?.let {
+            it.imageW = tw
+            it.imageH = th
+            it.frameAt = svc.projectionStream.frameAtMs.takeIf { at -> at > 0L } ?: SystemClock.uptimeMillis()
+        }
         return Base64.encodeToString(bytes, Base64.NO_WRAP)
     }
 

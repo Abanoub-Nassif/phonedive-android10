@@ -150,7 +150,31 @@ object Grammar {
         return out
     }
 
+    /** `tap (500, 500)` and `tap 500,500` are the same command: brackets and commas outside quotes
+     *  become spaces, so a coordinate written the way a person writes it still parses. */
+    private fun normalise(input: String): String {
+        val out = StringBuilder(input.length)
+        var quote: Char? = null
+        for (ch in input) {
+            if (quote != null) {
+                out.append(ch)
+                if (ch == quote) quote = null
+                continue
+            }
+            when {
+                ch == '"' || ch == '\'' -> { quote = ch; out.append(ch) }
+                ch == '(' || ch == ')' || ch == '[' || ch == ']' || ch == ',' -> out.append(' ')
+                else -> out.append(ch)
+            }
+        }
+        return out.toString()
+    }
+
     fun parse(input: String): Cmd? {
+        return parseInner(normalise(input))
+    }
+
+    private fun parseInner(input: String): Cmd? {
         var s = input.trim().trim('`').trim()
         if (s.isEmpty() || s.startsWith("```")) return null
         s = s.replace(bullet, "").replace('“', '"').replace('”', '"').replace('«', '"').replace('»', '"')
@@ -171,8 +195,10 @@ object Grammar {
         val quoted = quotes.getOrNull(0)
         val words = rest.filter { !it.quoted && !it.text.startsWith("#") && !it.text.matches(Regex("-?\\d+")) }
 
+        // The upper bound belongs to the conversion, which knows the picture's size and refuses with a
+        // message; the parser only rejects what can never be a point.
         if (verb in setOf("tap", "double", "long", "drag", "swipe") &&
-            nums.take(if (verb == "drag" || verb == "swipe") 4 else 2).any { it !in 0..1000 }) return null
+            nums.take(if (verb == "drag" || verb == "swipe") 4 else 2).any { it < 0 }) return null
         return when (verb) {
             "tap", "long", "double" -> when {
                 ref != null -> if (words.isEmpty() && nums.isEmpty() && (verb != "double" || quotes.isEmpty())) Cmd(verb, ref = ref, text = if (verb == "double") null else quoted, raw = s) else null
@@ -409,9 +435,11 @@ object StrokeGeometry {
     private const val MAX_Y_FRAC = 0.97f
     private const val MAX_POINTS = 96
 
+    // A drawing uses the same grid as a press: 0..1000 maps onto 0..size-1, with no inset. The old
+    // 1.5% / 4% squeeze moved every stroke and put it up to 64px away from where it was asked for.
     private fun clampPt(x: Float, y: Float, w: Float, h: Float): Pt = Pt(
-        x.coerceIn((w * MIN_X_FRAC).coerceAtLeast(1f), (w * MAX_X_FRAC).coerceAtMost(w - 2f)),
-        y.coerceIn((h * MIN_Y_FRAC).coerceAtLeast(1f), (h * MAX_Y_FRAC).coerceAtMost(h - 2f)),
+        x.coerceIn(0f, (w - 1f).coerceAtLeast(0f)),
+        y.coerceIn(0f, (h - 1f).coerceAtLeast(0f)),
     )
 
     /** Converts `0..1000` grid coordinates to smooth pixel waypoints with sharp-corner preservation. */
@@ -420,8 +448,8 @@ object StrokeGeometry {
         val raw = ArrayList<Pt>(gridNums.size / 2)
         var i = 0
         while (i + 1 < gridNums.size) {
-            val px = (gridNums[i].coerceIn(0, 1000) / 1000f) * width
-            val py = (gridNums[i + 1].coerceIn(0, 1000) / 1000f) * height
+            val px = (gridNums[i].coerceIn(0, 1000) / 1000f) * (width - 1f)
+            val py = (gridNums[i + 1].coerceIn(0, 1000) / 1000f) * (height - 1f)
             val p = clampPt(px, py, width, height)
             if (raw.isEmpty() || dist(raw.last(), p) >= 1.5f) {
                 raw += p
@@ -461,7 +489,7 @@ object StrokeGeometry {
     fun circle(cx: Int, cy: Int, rx: Int, ry: Int?, width: Float, height: Float): List<Pt> {
         if (width <= 4f || height <= 4f || rx <= 0 || (ry != null && ry <= 0)) return emptyList()
         val cpx = (cx.coerceIn(10, 990) / 1000f) * width
-        val cpy = (cy.coerceIn(40, 960) / 1000f) * height
+        val cpy = (cy.coerceIn(0, 1000) / 1000f) * (height - 1f)
         val rxPx: Float
         val ryPx: Float
         if (ry == null) {

@@ -1,13 +1,14 @@
 package app.phonedive
 
 import android.content.Context
+import android.os.SystemClock
 
 /** One request and its execution history, dedup set, and learned macro trace. */
 class Task(val id: String, var text: String) {
     val added = ArrayList<String>()
     val log = ArrayList<String>()
     val notes = ArrayList<String>()
-    val attempted = HashSet<Pair<Int, String>>() // (screenFingerprint, rawCmd) loop breaker!
+    val attempted = HashSet<String>() // (verb|target) loop breaker; the screen fingerprint is not part of it
     val trace = ArrayList<MacroStep>()
     var approved = false
     var lookNext = false
@@ -54,6 +55,15 @@ object Prompt {
             !obs.imagesPossible -> "No screenshots on this device (Android 10 has no accessibility screenshot and no screen-sharing grant). Work from the element table only: #ids, labels, values and (x,y). Never write look. Many apps (YouTube, Facebook, Instagram, Play Store) hide controls from accessibility: if the target is not in the table, do not tap blind and do not give up - open the account avatar, the More/menu button, the left drawer or the app's search, then re-read the tree.\n"
             else -> "No screenshot this turn (write look if needed).\n"
         })
+        if (obs.image != null && obs.imageW > 0 && obs.imageH > 0) append(
+            "Coordinates: the picture is ${obs.imageW}\u00d7${obs.imageH} pixels. Any X Y you send is a " +
+                "PIXEL in that picture, exactly as you read it there, and the (x,y) in the table below " +
+                "are in the same pixels.\n",
+        )
+        if (obs.image != null && obs.frameAt > 0L) {
+            val age = SystemClock.uptimeMillis() - obs.frameAt
+            if (age > 250L) append("The picture is ${age} ms older than the table. Where they disagree, the table wins.\n")
+        }
         if (!overlayNote.isNullOrBlank()) append(overlayNote).append('\n')
         append("Elements (#id role \"label\" = \"value\" (x,y) [state]):\n")
         append(obs.describe())
@@ -72,6 +82,12 @@ object Prompt {
         if (task.log.isNotEmpty()) {
             append("History (oldest first):\n")
             task.log.takeLast(20).forEach { append("- ").append(it).append('\n') }
+            if (task.log.size > 20) {
+                // Twenty lines of history hide what was already tried: say it in one line.
+                val failed = task.log.filter { it.contains("refused:") || it.contains("failed") }
+                    .map { it.substringBefore(" -> ").take(40) }.distinct().takeLast(8)
+                if (failed.isNotEmpty()) append("Tried and failed (do not repeat): ").append(failed.joinToString("; ")).append('\n')
+            }
         }
         if (task.stuck > 0) {
             if (obs.imagesPossible) {

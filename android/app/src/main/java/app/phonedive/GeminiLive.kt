@@ -749,6 +749,7 @@ class GeminiLiveClient(
         }
 
         var currentObs = initialObs
+        var lastRunOk = false
         for ((idx, cmd) in parsed.withIndex()) {
             if (interrupted() || (cmd.verb !in Cmd.DRAWING && svc.windowSerial != currentObs.windowSerial)) {
                 log += "stopped: interrupted or window changed"
@@ -784,6 +785,7 @@ class GeminiLiveClient(
                     }
                     if (interrupted()) break
                     val out = svc.executor.run(cmd, currentObs, allowSensitive = yolo || risk != null)
+                    lastRunOk = out.ok
                     if (out.ok && !interrupted()) recorder.did(cmd.raw)
                     log += "${cmd.raw} -> ${out.note}"
                     if (!out.ok || interrupted()) break
@@ -806,7 +808,9 @@ class GeminiLiveClient(
         val tSettle = SystemClock.uptimeMillis()
         var after = svc.screen.treeAsync(forceFresh = true, stampAfter = true)
         // 1-shot safe missed-tap verification & recovery (Action #14).
-        if (parsed.size == 1 && parsed[0].verb == "tap" &&
+        // A second press is only a repair for a press that ran: retrying a refused tap pressed the same
+        // dead place again, twice, on a screen nobody had looked at.
+        if (lastRunOk && parsed.size == 1 && parsed[0].verb == "tap" &&
             after.pkg == initialObs.pkg && after.fingerprint == initialObs.fingerprint &&
             after.windowSerial == initialObs.windowSerial &&
             Safety.risk(parsed[0], initialObs, svc) == null

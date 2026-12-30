@@ -124,6 +124,7 @@ class Executor(private val svc: AgentService) {
     private fun findElementByLabel(query: String, obs: Observation): Element? = obs.findByLabel(query)
 
     private fun refreshPoint(cmd: Cmd, obs: Observation): Pair<Float, Float>? {
+        lastRefusal = null
         if (svc.windowSerial != obs.windowSerial || svc.screen.activeWindowId() != obs.windowId) return null
         if (cmd.ref == null && cmd.nums.size == 2) {
             // The snapshot can be older than the screen: the same window can change its content under it.
@@ -134,82 +135,128 @@ class Executor(private val svc: AgentService) {
                 if (fresh == null || fresh.elements.isEmpty()) {
                     L.w("Executor", "tap: fresh tree unavailable, resolving against the snapshot")
                     obs
-                } else fresh
+                } else {
+                    // A fresh tree has no picture of its own: the model's numbers belong to the picture
+                    // it was sent, so its size travels with them.
+                    fresh.imageW = obs.imageW
+                    fresh.imageH = obs.imageH
+                    fresh.frameAt = obs.frameAt
+                    fresh
+                }
             } else obs
             val a = cmd.nums[0]
             val b = cmd.nums[1]
-            if (a < 0 || b < 0) return null
-            // The numbers a model sends are either 0-1000 grid units or pixels read off the picture it
-            // was shown. Nothing is assumed: every reading is computed and the one that lands on a real
-            // control wins, so a pixel guess can no longer be stretched across the whole screen.
-            val grid = if (a <= 1000 && b <= 1000) live.pxX(a) to live.pxY(b) else null
-            val shot = if (live.imageW > 0 && live.imageH > 0) {
-                (a.toFloat() * live.width / live.imageW) to (b.toFloat() * live.height / live.imageH)
-            } else null
-            val raw = if (a <= live.width && b <= live.height) a.toFloat() to b.toFloat() else null
-            // The prompt asks the model for 0-1000 grid coordinates, so the grid reading is tried
-            // first: on a 720px-wide screen a grid number below 720 also fits as a screenshot pixel,
-            // and that reading would land somewhere else entirely.
-            val candidates = listOfNotNull(
-                grid?.let { "grid" to it },
-                shot?.let { "shot" to it },
-                raw?.let { "screen-px" to it },
-            )
-            if (candidates.isEmpty()) {
-                logTap("refused", cmd, obs, "reason=numbers out of any range")
+            // The model reads its numbers off the picture it was sent, so a number IS a pixel of that
+            // picture: 250,368 on a 288x640 picture is the send button. The picture is what it can see,
+            // and nothing else is assumed. Without a picture there is nothing to read, and the element
+            // table's own numbers (the 0-1000 grid) are what the model has.
+            val point = if (live.imageW > 0 && live.imageH > 0) {
+                if (a < 0 || b < 0 || a > live.imageW || b > live.imageH) {
+                    refuse("that point is outside the ${live.imageW}x${live.imageH} picture")
+                    return null
+                }
+                pictureToScreen(a, b, live)
+            } else {
+                if (a !in 0..1000 || b !in 0..1000) {
+                    refuse("numbers outside the 0-1000 grid")
+                    return null
+                }
+                live.pxX(a) to live.pxY(b)
+            }
+            if (point.first !in 0f..(live.width - 1).toFloat() || point.second !in 0f..(live.height - 1).toFloat()) {
+                refuse("the point is off this screen")
                 return null
             }
-            fun onControl(p: Pair<Float, Float>) = live.elements.any {
-                it.node.isVisibleToUser && it.node.isEnabled &&
-                    it.bounds.contains(p.first.toInt(), p.second.toInt())
-            }
-            // Nothing on a control means the numbers are not a place: refused, not approximated onto
-            // whichever reading happened to come first.
-            val landed = candidates.firstOrNull { onControl(it.second) }
-            if (landed == null) {
-                logTap("refused", cmd, obs, "reason=no reading lands on a control")
+            val keyboardTop = keyboardTop()
+            if (keyboardTop > 0 && point.second >= keyboardTop) {
+                // Under the keyboard the touch never reaches the app: refuse instead of pressing keys.
+                refuse("that point is under the keyboard")
                 return null
             }
-            val (space, chosen) = landed
-            val hit = live.elements
-                .filter { it.node.isVisibleToUser && it.node.isEnabled && it.bounds.contains(chosen.first.toInt(), chosen.second.toInt()) }
-                .minByOrNull { it.bounds.width().toLong() * it.bounds.height() }
-            if (hit != null) {
-                val point = clearOfOurWindows(hit.bounds, live, "grid", cmd, obs) ?: return null
-                logTap("grid-resolved", cmd, obs,
-                    "space=$space chosen=(${chosen.first.toInt()},${chosen.second.toInt()}) " +
-                        "element=#${hit.id} bounds=${hit.bounds} point=(${point.first.toInt()},${point.second.toInt()}) " +
-                        "map=${if (live === obs) "snapshot" else "fresh"}")
-                return point
-            }
-            // No listed control there: the point may sit on a label inside a real button.
-            val node = svc.screen.nodeAt(chosen.first.toInt(), chosen.second.toInt(), live)
-            if (node == null) {
-                logTap("refused", cmd, obs, "space=$space chosen=(${chosen.first.toInt()},${chosen.second.toInt()}) reason=nothing on screen there")
+            val blocked = runCatching { svc.overlay.touchRects() }.getOrDefault(emptyList())
+                .any { it.contains(point.first.toInt(), point.second.toInt()) }
+            if (blocked) {
+                // A coordinate has no control to move inside: our window is over the point, so there is
+                // nowhere else in the same target to go.
+                refuse("PhoneDive's own window is over that point")
                 return null
             }
-            val target = pressableFor(node) ?: node
-            val r = Rect().also(target::getBoundsInScreen)
-            if (r.isEmpty) return null
-            val point = clearOfOurWindows(r, live, "node-at-point", cmd, obs) ?: return null
-            logTap("node-at-point", cmd, obs,
-                "space=$space chosen=(${chosen.first.toInt()},${chosen.second.toInt()}) bounds=$r " +
-                    "point=(${point.first.toInt()},${point.second.toInt()})")
+            logTap("grid", cmd, obs, "chosen=(${point.first.toInt()},${point.second.toInt()})")
             return point
         }
-        val el = (if (cmd.ref != null) obs.element(cmd.ref) else obs.findByLabel(cmd.text.orEmpty())) ?: return null
-        if (cmd.text != null && !el.label.trim().equals(cmd.text.trim(), true)) return null
+        // A number the model never saw must not press anything: the table prints at most
+        // PROMPT_ELEMENT_BUDGET elements, so a #N past that is a guess.
+        if (cmd.ref != null && UiTreePrioritizer.select(obs.elements, Screen.PROMPT_ELEMENT_BUDGET).none { it.id == cmd.ref }) {
+            refuse("#${cmd.ref} is not in the table that was shown")
+            return null
+        }
+        val el = (if (cmd.ref != null) obs.element(cmd.ref) else obs.findByLabel(cmd.text.orEmpty()))
+        if (el == null) {
+            refuse(if (cmd.ref != null) "element #${cmd.ref} is gone from this screen" else "no control labelled \"${cmd.text}\"")
+            return null
+        }
+        if (cmd.text != null && !el.label.trim().equals(cmd.text.trim(), true)) {
+            refuse("the control labelled \"${cmd.text}\" changed")
+            return null
+        }
         // A node the framework has recycled throws on every read: that is a refusal, never a crash.
         val bounds = runCatching {
             if (!el.node.refresh() || !el.node.isEnabled || !el.node.isVisibleToUser) return null
             Rect().also(el.node::getBoundsInScreen)
-        }.getOrNull() ?: return null
-        if (bounds.isEmpty || !bounds.intersect(0, 0, obs.width, obs.height) || bounds != el.bounds) return null
-        if (!svc.screen.stillMatches(el)) return null
+        }.getOrNull()
+        if (bounds == null) {
+            refuse("element #${el.id} is gone or disabled")
+            return null
+        }
+        // The list under a chat moves by a pixel or two all the time. The element is still the same
+        // element (refresh + label + view id), so its new place is the place to press.
+        if (bounds.isEmpty || !bounds.intersect(0, 0, obs.width, obs.height)) {
+            refuse("element #${el.id} is off this screen now")
+            return null
+        }
+        if (!svc.screen.stillMatches(el)) {
+            refuse("element #${el.id} is no longer the same control")
+            return null
+        }
         val point = clearOfOurWindows(bounds, obs, "element", cmd, obs) ?: return null
         logTap("element", cmd, obs, "element=#${el.id} bounds=$bounds point=(${point.first.toInt()},${point.second.toInt()})")
         return point
     }
+
+    /**
+     * A pixel of the picture the model was sent, as a point on the screen. A picture of the same shape
+     * as the screen scales directly; a picture with a different shape (a letterboxed or cropped frame)
+     * is scaled uniformly and centred, so a pixel still lands where the model saw it.
+     */
+    private fun pictureToScreen(a: Int, b: Int, live: Observation): Pair<Float, Float> {
+        val sx = live.width.toFloat() / live.imageW
+        val sy = live.height.toFloat() / live.imageH
+        if (kotlin.math.abs(sx - sy) <= 0.02f * maxOf(sx, sy)) {
+            return (a * sx) to (b * sy)
+        }
+        val s = minOf(sx, sy)
+        val offX = (live.width - live.imageW * s) / 2f
+        val offY = (live.height - live.imageH * s) / 2f
+        return (a * s + offX) to (b * s + offY)
+    }
+
+    /** The top edge of the keyboard in screen pixels, or 0 when it is not showing. */
+    private fun keyboardTop(): Int = runCatching {
+        svc.windows.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+            ?.let { w -> Rect().also(w::getBoundsInScreen).top } ?: 0
+    }.getOrDefault(0)
+
+    /**
+     * True when every reading points at the same control. Two numbers that land on the same place, or
+     * on two elements with the same role and label, are one answer; anything else is a disagreement.
+     */
+    private fun sameTargets(elements: List<Element>): Boolean {
+        if (elements.size <= 1) return true
+        val first = elements.first()
+        return elements.all { it.bounds == first.bounds || (it.role == first.role && it.label == first.label) }
+    }
+
+    private fun sameRects(rects: List<Rect>): Boolean = rects.size <= 1 || rects.all { it == rects.first() }
 
     /**
      * A point inside [rect] that is clear of our own windows and still lands on the same control.
@@ -263,6 +310,14 @@ class Executor(private val svc: AgentService) {
         Rect().also { pressable.getBoundsInScreen(it) } == rect
     }.getOrDefault(false)
 
+    /** Why the last press was refused, so the model is told which of the cases it hit. */
+    @Volatile private var lastRefusal: String? = null
+
+    private fun refuse(reason: String): Nothing? {
+        lastRefusal = reason
+        return null
+    }
+
     /** One line per tap in the log: the ask, the real bounds, the real screen, the point, the path. */
     private fun logTap(stage: String, cmd: Cmd, obs: Observation, extra: String = "") {
         val dm = svc.resources.displayMetrics
@@ -270,7 +325,8 @@ class Executor(private val svc: AgentService) {
             "Tap",
             "stage=$stage verb=${cmd.verb} nums=${cmd.nums} raw=\"${cmd.raw.take(80)}\" " +
                 "screen=${obs.width}x${obs.height} densityDpi=${dm.densityDpi} " +
-                "shot=${obs.imageW}x${obs.imageH} insets=0 scale=0 $extra",
+                "shot=${obs.imageW}x${obs.imageH} " +
+                "overlay=${runCatching { svc.overlay.touchRects().joinToString("|") { "${it.left},${it.top},${it.right},${it.bottom}" } }.getOrDefault("")} $extra",
         )
     }
 
@@ -278,13 +334,10 @@ class Executor(private val svc: AgentService) {
         if (obs.privateApp) return Outcome(false, "screen reading is off for this app (private apps list)")
         if (obs.sensitiveSystemDialog) return Outcome(false, "blocked over system permission/install dialog")
         if (!svc.isDeviceInteractiveAndUnlocked()) return Outcome(false, "screen is locked or off")
-        var point = refreshPoint(cmd, obs)
-        if (point == null && cmd.ref == null && !cmd.text.isNullOrBlank()) {
-            // Many apps keep the control just below the fold: one short scroll, then look again.
-            stroke(obs.width / 2f, obs.height * 0.74f, obs.width / 2f, obs.height * 0.46f, 220)
-            delay(240)
-            point = refreshPoint(cmd, svc.screen.treeAsync(forceFresh = true))
-        }
+        // One resolution per press: a second one can pick a different point and turn a good press into
+        // a "target changed" refusal. No scroll of our own either: a failed label is a refusal the model
+        // can answer with a scroll, not a screen we move under its feet.
+        val point = refreshPoint(cmd, obs)
         val wanted = cmd.text?.takeIf { it.isNotBlank() } ?: cmd.ref?.let { "#$it" } ?: cmd.verb
         // A control the app does not mark clickable still has a real press: its own clickable
         // child or wrapper. Try that before falling back to a plain gesture in its bounds.
@@ -309,7 +362,8 @@ class Executor(private val svc: AgentService) {
             // A refused press used to leave the screen untouched with no word at all, which reads as
             // a dead app. One short line, once per session, then silence.
             svc.overlay.refuseTapOnce()
-            return Outcome(false, "could not find \"$wanted\" on this screen")
+            val why = lastRefusal ?: "the target could not be resolved"
+            return Outcome(false, "refused: $why ($wanted)")
         }
         val (x, y) = point
         // Zero-delay tap dispatch (Joyride pattern): cursor animates in parallel instead of stalling 60ms before every tap.
@@ -317,8 +371,12 @@ class Executor(private val svc: AgentService) {
         val gap = MIN_TAP_GAP_MS - (SystemClock.uptimeMillis() - lastGestureEnd)
         if (gap > 0) {
             delay(gap)
-            if (refreshPoint(cmd, obs) != (x to y)) return Outcome(false, "target changed before gesture")
+            // A coordinate cannot move; an element can, and only a changed element stops the press.
+            if (cmd.ref != null && refreshPoint(cmd, obs) != (x to y)) {
+                return Outcome(false, "refused: the target moved before the gesture")
+            }
         }
+        val serialBefore = svc.contentSerial
         val ok = when (cmd.verb) {
             "long" -> stroke(x, y, x, y, 600)
             "double" -> doubleTap(x, y)
@@ -326,7 +384,35 @@ class Executor(private val svc: AgentService) {
         }
         if (ok) svc.overlay.ripple(x, y)
         if (ok) L.i("Executor", "tap via gesture at (${x.toInt()},${y.toInt()})")
-        return Outcome(ok, if (ok) "${cmd.verb} done" else "${cmd.verb} failed")
+        // One readable line per press in the history the card shows: the numbers that came in, the
+        // pixel they became, the sizes they were computed from, and where the root and our canvas sit.
+        val rootBox = runCatching {
+            val r = Rect().also(svc.rootInActiveWindow!!::getBoundsInScreen)
+            "(${r.left},${r.top},${r.width()},${r.height()})"
+        }.getOrDefault("(none)")
+        val canvasAt = runCatching {
+            val xy = IntArray(2)
+            svc.overlay.canvasOrigin(xy)
+            "(${xy[0]},${xy[1]})"
+        }.getOrDefault("(none)")
+        val stage = when {
+            cmd.ref != null -> "element"
+            cmd.nums.size == 2 && obs.imageW > 0 -> "picture"
+            cmd.nums.size == 2 -> "grid"
+            else -> "label"
+        }
+        val space = if (stage == "picture") "picture ${obs.imageW}x${obs.imageH} -> " else ""
+        val where = "${space}point(${x.toInt()},${y.toInt()}) chosen(${x.toInt()},${y.toInt()}) " +
+            "stage=$stage screen=${obs.width}x${obs.height} shot=${obs.imageW}x${obs.imageH} " +
+            "root=$rootBox loc=$canvasAt"
+        var note = if (ok) where else "${cmd.verb} failed"
+        // A press given as X Y has no element behind it, so the screen is the only evidence it landed.
+        // Say it plainly when nothing changed; #N is re-checked against its element already.
+        if (ok && cmd.verb == "tap" && cmd.ref == null && cmd.nums.size == 2) {
+            delay(260)
+            if (svc.contentSerial == serialBefore) note += " (screen unchanged after the tap)"
+        }
+        return Outcome(ok, note)
     }
 
     /** Opens the default launcher's App Drawer directly via `Intent.ACTION_ALL_APPS` (Joyride spotlight pattern). */

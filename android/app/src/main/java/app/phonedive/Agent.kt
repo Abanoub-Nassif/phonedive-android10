@@ -867,7 +867,11 @@ class Agent(private val svc: AgentService) {
                     if (end == End.IGNORED) { ignored = true; break }
                     if (end == End.DONE) finished = true
                     if (end != End.CONTINUE) break
-                    val madeProgress = task.log.size > prevLogSize || task.added.size > prevAddedSize || task.extraContext != prevExtra
+                    // A refused or failed step writes a log line too, so counting lines counted failure
+                    // as progress and the loop ran to its limit in silence.
+                    val wrote = task.log.drop(prevLogSize)
+                    val worked = wrote.any { it.contains(" -> ") && !it.contains("refused:") && !it.contains("failed") && !it.contains("not understood") }
+                    val madeProgress = worked || task.added.size > prevAddedSize || task.extraContext != prevExtra
                     if (!madeProgress) {
                         if (++noProgressTurns >= 3) {
                             log("breaking task loop after $noProgressTurns consecutive no-progress turns")
@@ -948,6 +952,16 @@ class Agent(private val svc: AgentService) {
         while (SystemClock.uptimeMillis() - lastUserTouch < 1100) delay(120)
     }
 
+    /** What was asked, for the loop breaker: the verb and its target, never the screen's fingerprint. */
+    private fun cmdKey(cmd: Cmd): String =
+        listOf(cmd.verb, cmd.ref?.toString().orEmpty(), cmd.ref2?.toString().orEmpty(), cmd.nums.joinToString(","), cmd.text.orEmpty()).joinToString("|")
+
+    /** `tap #5 "Send"` instead of `tap #5`: a history that does not name the control teaches nothing. */
+    private fun cmdLine(cmd: Cmd, obs: Observation): String {
+        val named = cmd.ref?.let { id -> obs.element(id)?.label?.takeIf { it.isNotBlank() }?.let { "\"${it.take(24)}\"" } }
+        return if (named != null) "${cmd.raw} $named" else cmd.raw
+    }
+
     /**
      * True when element [id] is still the same element in a newer table: the same place (within a
      * couple of pixels), the same label, the same view id. A number that fails this no longer means
@@ -976,7 +990,9 @@ class Agent(private val svc: AgentService) {
         obs.imagesPossible = svc.screen.canCapture()
         if (wantImage && obs.imagesPossible) {
             val useSom = prefs.setOfMarks && (obs.labelled < 8 || (task?.stuck ?: 0) > 0)
-            obs.image = svc.screen.captureClean(maxDim = 960, quality = 78, somFor = if (useSom) obs else null)
+            // The observation goes in every time so the picture records its own size: the model's
+            // numbers are read off that picture. Only the marks are optional.
+            obs.image = svc.screen.captureClean(maxDim = 960, quality = 78, somFor = obs, marks = useSom)
             obs.somAnnotated = useSom && obs.image != null
         }
         return obs
@@ -1037,7 +1053,11 @@ class Agent(private val svc: AgentService) {
         try {
             for (line in lines) {
                 val cmd = Grammar.parse(line)
-                if (cmd == null) { logContent("skip", line); continue }
+                if (cmd == null) {
+                    logContent("skip", line)
+                    task.log += "not understood: ${line.take(60)}"
+                    continue
+                }
                 if (cmd.mutating) {
                     val health = svc.checkExecutionHealth(voiceRequired = voiceRequired)
                     if (health is ExecutionHealthVerdict.Paused) {
@@ -1072,13 +1092,17 @@ class Agent(private val svc: AgentService) {
                     val sameCanvasApp = isDraw && svc.rootInActiveWindow?.packageName?.toString() == obs.pkg
                     if (!sameCanvasApp) {
                         log("window mutated mid-batch -> re-observing before ${cmd.verb}")
+                        task.log += "not run: the screen changed, look again before ${cmd.verb}"
                         break
                     }
                 }
                 // Loop breaker: never execute identical mutating command twice on identical screen fingerprint!
                 // A repeated type/replace is the one case that must be blocked even inside one batch: typing the
                 // same text twice appends it to the field, which is how an extra part appeared while he typed.
-                val attemptKey = current.fingerprint to cmd.raw
+                // The key is what was asked, not what the screen looked like: a chat list changes its
+                // fingerprint every second, and a key with the whole-screen fingerprint in it never
+                // matched twice.
+                val attemptKey = cmdKey(cmd)
                 val alreadyTried = attemptKey in task.attempted
                 if (cmd.mutating && alreadyTried &&
                     (previousBatchCmd == null || cmd.verb == "type" || cmd.verb == "replace" || cmd.verb == "type_enter")
@@ -1088,9 +1112,10 @@ class Agent(private val svc: AgentService) {
                     task.lookNext = true
                     break
                 }
-                if (cmd.mutating) task.attempted.add(attemptKey)
                 if (tFirstAct == 0L) tFirstAct = SystemClock.uptimeMillis()
                 val result = execute(cmd, current, task)
+                // Recorded after the run: a refused press is not a press that was tried.
+                if (cmd.mutating) task.attempted.add(attemptKey)
                 if (result != null) { end = result; break }
                 if (cmd.mutating) {
                     acted++
@@ -1098,7 +1123,10 @@ class Agent(private val svc: AgentService) {
                     if (cmd.verb in Cmd.SCREEN_CHANGING) {
                         val tappedField = cmd.verb == "tap" && (cmd.ref?.let { current.element(it)?.editable } == true || cmd.text?.let { current.findByLabel(it)?.editable } == true)
                         val canLeadBatch = current.calculatorKey(cmd) != null || tappedField
-                        if (!canLeadBatch || svc.windowSerial != serial) break
+                        if (!canLeadBatch || svc.windowSerial != serial) {
+                            task.log += "not run: the screen changed, look again"
+                            break
+                        }
                         previousBatchCmd = cmd
                     } else if (cmd.verb in setOf("type", "replace") || isDraw) {
                         previousBatchCmd = cmd
@@ -1114,10 +1142,15 @@ class Agent(private val svc: AgentService) {
         if (end == End.CONTINUE && informed && acted == 0) end = End.DONE
         if (end == End.CONTINUE && acted > 0) {
             svc.awaitIdle(quietMs = 190, maxMs = 1100)
-            val after = svc.screen.treeAsync()
+            // A slow phone shows its change after the first read. Two reads, and "nothing happened"
+            // only when both still match the screen we started from.
+            val r1 = svc.screen.treeAsync()
+            delay(600)
+            val after = svc.screen.treeAsync(forceFresh = true)
             val diff = Observation.diff(obs, after)
             task.log += "screen -> $diff"
-            task.stuck = if (!drewInTurn && svc.windowSerial == serial && after.fingerprint == obs.fingerprint) task.stuck + 1 else 0
+            val unchanged = r1.fingerprint == obs.fingerprint && after.fingerprint == obs.fingerprint
+            task.stuck = if (!drewInTurn && svc.windowSerial == serial && unchanged) task.stuck + 1 else 0
         }
         log("turn $n: look ${tLook - t0} ms, first text ${if (tFirstText > 0) tFirstText - tLook else -1} ms, " +
             "first act ${if (tFirstAct > 0) tFirstAct - t0 else -1} ms, total ${SystemClock.uptimeMillis() - t0} ms")
@@ -1272,8 +1305,8 @@ class Agent(private val svc: AgentService) {
         svc.overlay.detail(null)
         if (cmd.verb == "scroll") lastScroll = cmd.raw
         val out = svc.executor.run(cmd, obs, allowSensitive = allowSensitive)
-        task.log += "${cmd.raw} -> ${out.note}"
-        lastTaskSummary = "${cmd.raw} -> ${out.note}"
+        task.log += "${cmdLine(cmd, obs)} -> ${out.note}"
+        lastTaskSummary = "${cmdLine(cmd, obs)} -> ${out.note}"
         if (out.ok) {
             val el = cmd.ref?.let { obs.element(it) }
             task.trace += MacroStep(

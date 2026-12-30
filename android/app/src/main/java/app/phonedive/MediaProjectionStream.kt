@@ -34,6 +34,9 @@ class MediaProjectionStream(private val context: Context) {
     @Volatile private var imageReader: ImageReader? = null
     @Volatile private var thread: HandlerThread? = null
     @Volatile private var lastFrameAtMs: Long = 0L
+
+    /** When the frame currently held was produced, in uptime ms. 0 when there is no frame. */
+    val frameAtMs: Long get() = lastFrameAtMs
     private var cachedFrame: Bitmap? = null
     private var fullBuf: Bitmap? = null
     private var frameBuf: Bitmap? = null
