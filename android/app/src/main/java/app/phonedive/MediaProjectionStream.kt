@@ -49,12 +49,20 @@ class MediaProjectionStream(private val context: Context) {
     @Volatile var frameBlocked: () -> Boolean = { false }
     @Volatile private var blockedCheckedAt = 0L
     @Volatile private var blockedCached = false
+    /** When "a private app is in front" was last answered. No frame older than this is ever handed out. */
+    @Volatile private var lastBlockedAt = 0L
 
     /** The predicate walks accessibility windows, so it is asked at most four times a second. */
     private fun frameBlockedNow(): Boolean {
         val now = SystemClock.uptimeMillis()
         if (now - blockedCheckedAt < 250) return blockedCached
-        blockedCached = runCatching { frameBlocked() }.getOrDefault(false)
+        // Fail closed: a predicate that cannot answer is treated as "a private app is on screen".
+        // A screen that shows nothing is understood in a second; a private app's picture that went
+        // out by mistake cannot be taken back.
+        blockedCached = runCatching { frameBlocked() }
+            .onFailure { L.w("MediaProjection", "frameBlocked threw, treating as private: ${it.javaClass.simpleName}") }
+            .getOrDefault(true)
+        if (blockedCached) lastBlockedAt = now
         blockedCheckedAt = now
         return blockedCached
     }
@@ -190,7 +198,8 @@ class MediaProjectionStream(private val context: Context) {
      * that held the live buffer could recycle it or draw it while the next frame was being copied in.
      * Keep [block] short: the frame thread waits for the lock while it runs, and never call one of
      * this class's @Synchronized methods from inside [block] - the lock order here is `this` then
-     * `lock`, and breaking it is a deadlock.
+     * `lock`, and breaking it is a deadlock. The privacy check behind this lock is cached for 250ms,
+     * so any new consumer must ask isPrivateNow() itself before it uses what it draws here.
      */
     fun <T> withFrame(block: (Bitmap) -> T): T? {
         val reader = imageReader
@@ -198,7 +207,10 @@ class MediaProjectionStream(private val context: Context) {
             runCatching { drainLatest(reader) }
         }
         return synchronized(lock) {
-            cachedFrame?.takeIf { !it.isRecycled }?.let(block)
+            // A frame published before the last "private app is in front" verdict is never handed
+            // out: with a 250ms check interval the cache could otherwise carry a private app's
+            // picture across the moment the check first ran. The first frame after it passes again.
+            cachedFrame?.takeIf { !it.isRecycled && lastFrameAtMs > lastBlockedAt }?.let(block)
         }
     }
 

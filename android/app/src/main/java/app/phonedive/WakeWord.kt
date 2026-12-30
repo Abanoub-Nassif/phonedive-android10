@@ -215,7 +215,9 @@ class WakeWord(private val context: Context, private val onWake: () -> Unit) {
         // instead of 8. A missing silence embedding (zeros: the models did not load) fails the check
         // too. This is the only guard against a false wake that a phone is needed to find otherwise.
         val silenceScore = runClassifier(featBuf)
-        val warmFrames = if (silenceEmb != null && silenceScore != null && silenceScore <= 0.1f) 8 else 16
+        // 12, not the whole window: a word shorter than 1.28s would otherwise end with silence at the
+        // top of the window, pull the score under the threshold and be missed.
+        val warmFrames = if (silenceEmb != null && silenceScore != null && silenceScore <= 0.1f) 8 else 12
         L.i(TAG, "WakeWord warm-up: $warmFrames voiced blocks (silence score=${silenceScore?.let { "%.3f".format(it) } ?: "n/a"})")
         var activeHangover = 0 // Keeps classifier running 2.5s AFTER speech stops (critical: wake peak arrives post-word!).
         // Voiced blocks since the last silence. Right after a pause the window is mostly copies of the
@@ -267,7 +269,7 @@ class WakeWord(private val context: Context, private val onWake: () -> Unit) {
                 // range the mic actually delivers.
                 var quietRms = maxOf(90.0, minOf(noiseFloor * 2.5, 400.0))
                 if (rms < quietRms) noiseFloor = noiseFloor * 0.9 + rms * 0.1
-                else noiseFloor = (noiseFloor * 1.0005).coerceAtMost(rms * 0.5)
+                else if (rms * 0.5 > noiseFloor) noiseFloor = minOf(noiseFloor * 1.0005, rms * 0.5)
                 noiseFloor = noiseFloor.coerceIn(30.0, 300.0)
                 quietRms = maxOf(90.0, minOf(noiseFloor * 2.5, 400.0))
                 if (rms >= quietRms) activeHangover = 32 // 32 * 80ms = ~2.5s hangover after voice activity!
