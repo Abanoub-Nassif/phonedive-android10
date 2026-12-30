@@ -378,9 +378,16 @@ class Screen(private val svc: AgentService) {
             }
         }
 
-        val seen = HashSet<String>()
+        // A Long key instead of a string built for every element: this tree is rebuilt every 400ms,
+        // and the old key was a concatenation per node on a phone with one core.
+        val scratch = Rect()
+        val seen = HashSet<Long>(64)
         fun add(node: AccessibilityNodeInfo, r: Rect, role: String, label: String, value: String, flags: List<String>) {
-            if (label.isNotEmpty() && !seen.add(label + "@" + r.centerX() / 12 + "," + r.centerY() / 12)) return
+            if (label.isNotEmpty()) {
+                val key = (label.hashCode().toLong() shl 32) or
+                    (((r.centerX() / 12).toLong() shl 16) or (r.centerY() / 12).toLong())
+                if (!seen.add(key)) return
+            }
             val vid = node.viewIdResourceName.orEmpty()
             val isPass = node.isPassword || EditorSecurity.isSensitiveInputType(
                 node.inputType,
@@ -396,7 +403,9 @@ class Screen(private val svc: AgentService) {
         fun walk(node: AccessibilityNodeInfo, insideAction: Boolean, depth: Int) {
             if (++visited > 2500 || out.size >= MAX_ELEMENTS || depth > 60) return
             if (!node.isVisibleToUser) return
-            val r = Rect().also(node::getBoundsInScreen)
+            // One scratch Rect for the whole walk: every node used to allocate one just to ask whether
+            // it is on screen. The bounds that are kept are copied at the moment they are kept.
+            val r = scratch.also(node::getBoundsInScreen)
             if (!r.intersect(screen) || r.width() < 2 || r.height() < 2) return
             val own = ownLabel(node)
             val actionable = node.isClickable || node.isLongClickable || node.isEditable || node.isCheckable || node.isScrollable
@@ -408,7 +417,7 @@ class Screen(private val svc: AgentService) {
                 }
                 val value = if (node.isEditable && !node.isPassword && !node.isShowingHintText && node.text != null && node.text?.toString() != node.hintText?.toString())
                     clean(node.text) else if (node.isPassword && !node.text.isNullOrEmpty()) "•••" else ""
-                add(node, r, role(node), label, value, flags(node))
+                add(node, Rect(r), role(node), label, value, flags(node))
                 for (i in 0 until node.childCount) {
                     val child = node.getChild(i) ?: continue
                     val mark = out.size
@@ -417,7 +426,7 @@ class Screen(private val svc: AgentService) {
                     if (Build.VERSION.SDK_INT < 33 && out.size == mark) runCatching { child.recycle() }
                 }
             } else {
-                if (own.isNotEmpty() && !insideAction) add(node, r, "text", own, "", flags(node))
+                if (own.isNotEmpty() && !insideAction) add(node, Rect(r), "text", own, "", flags(node))
                 for (i in 0 until node.childCount) {
                     val child = node.getChild(i) ?: continue
                     val mark = out.size
@@ -678,13 +687,23 @@ class Screen(private val svc: AgentService) {
         }
     }
 
-    private fun appLabel(pkg: String): String = runCatching {
-        val pm = svc.packageManager
-        pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
-    }.getOrDefault(pkg)
+    private var lastAppPkg: String? = null
+    private var lastAppLabel: String? = null
+
+    /** Memoised for the last package only: the tree asks for it every 400ms, the answer never moves. */
+    private fun appLabel(pkg: String): String {
+        if (pkg == lastAppPkg) lastAppLabel?.let { return it }
+        val label = runCatching {
+            val pm = svc.packageManager
+            pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+        }.getOrDefault(pkg)
+        lastAppPkg = pkg
+        lastAppLabel = label
+        return label
+    }
 
     private fun clean(text: CharSequence?): String =
-        (text?.toString() ?: "").replace(Regex("\\s+"), " ").trim().take(80)
+        (text?.toString() ?: "").replace(WS, " ").trim().take(80)
 
     /**
      * The deepest visible node whose bounds contain (x, y), or null when nothing is there.
@@ -695,16 +714,22 @@ class Screen(private val svc: AgentService) {
         // The observation that led here already holds every visible element with its bounds in screen
         // coordinates, so a tap point that lands on one is answered without touching the tree at all:
         // the walk below reads every window and every node of the screen for one tap.
-        if (obs != null) {
+        if (obs != null && obs.windowSerial == svc.windowSerial && obs.contentSerial == svc.contentSerial) {
             var bestElement: Element? = null
             var bestElementArea = Long.MAX_VALUE
             for (e in obs.elements) {
                 if (!e.bounds.contains(x, y)) continue
+                if (!runCatching { e.node.isVisibleToUser }.getOrDefault(false)) continue
                 val area = e.bounds.width().toLong() * e.bounds.height()
                 if (area <= bestElementArea) { bestElement = e; bestElementArea = area }
             }
-            // A label inside a real button is a fine answer: the caller walks up to the pressable one.
-            bestElement?.let { return it.node }
+            // The node is a snapshot from when the tree was built, and a click on a recycled id lands
+            // on whatever view took the id over: refresh first, and walk for real when it is stale.
+            // A label inside a real button is a fine answer here: the caller walks up to the pressable one.
+            bestElement?.let { el ->
+                val n = el.node
+                if (runCatching { n.refresh(); n.isVisibleToUser }.getOrDefault(false)) return n
+            }
         }
         var best: AccessibilityNodeInfo? = null
         var bestArea = Long.MAX_VALUE
@@ -760,7 +785,9 @@ class Screen(private val svc: AgentService) {
         node.viewIdResourceName?.substringAfterLast('/')?.replace('_', ' ')?.take(40) ?: ""
 
     private fun role(node: AccessibilityNodeInfo): String {
-        val c = node.className?.toString()?.substringAfterLast('.') ?: ""
+        // A CharSequence, not a String: className.toString() allocated one per node of every walk,
+        // and the package prefix does not change any of the matches below.
+        val c: CharSequence = node.className ?: ""
         return when {
             node.isEditable -> "field"
             c.contains("Switch") -> "switch"
@@ -784,6 +811,12 @@ class Screen(private val svc: AgentService) {
     }
 
     companion object {
+        /**
+         * Compiled once. `Regex("\\s+")` compiles eagerly at construction, and clean() runs three
+         * times per node, so building it per call was thousands of Pattern compilations per walk -
+         * more expensive than the walk itself on a slow phone.
+         */
+        private val WS = Regex("\\s+")
         const val MAX_ELEMENTS = 180
         const val PROMPT_ELEMENT_BUDGET = 120
     }
