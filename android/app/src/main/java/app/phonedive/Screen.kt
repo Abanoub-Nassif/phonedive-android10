@@ -271,11 +271,11 @@ class Screen(private val svc: AgentService) {
      * The same walk, off the UI thread. A tree is up to 2500 nodes and several binder calls each, so
      * anything on the main thread that can wait should come through here.
      */
-    suspend fun treeAsync(forceFresh: Boolean = false): Observation =
-        withContext(Dispatchers.Default) { tree(forceFresh) }
+    suspend fun treeAsync(forceFresh: Boolean = false, stampAfter: Boolean = false): Observation =
+        withContext(Dispatchers.Default) { tree(forceFresh, stampAfter) }
 
     /** Reads the semantic element table fast (~20-60 ms), reusing a hot cache when unchanged (Actions #21/#22). */
-    fun tree(forceFresh: Boolean = false): Observation {
+    fun tree(forceFresh: Boolean = false, stampAfter: Boolean = false): Observation {
         val now = SystemClock.uptimeMillis()
         if (!forceFresh) {
             val cached = cachedTree
@@ -288,7 +288,9 @@ class Screen(private val svc: AgentService) {
             }
         }
         // Read before the walk, not after: the walk now runs off the main thread while events keep
-        // arriving, and a serial taken at the end would stamp old content as fresh.
+        // arriving, and a serial taken at the end would stamp old content as fresh. The one exception
+        // is an after-action read (stampAfter), which wants the serial as it stands once the walk is
+        // done so a change during the walk is not missed.
         val windowSerialAtStart = svc.windowSerial
         val contentSerialAtStart = svc.contentSerial
         val (w, h) = size()
@@ -432,12 +434,12 @@ class Screen(private val svc: AgentService) {
             width = w,
             height = h,
             keyboard = keyboard,
-            windowSerial = windowSerialAtStart,
+            windowSerial = if (stampAfter) svc.windowSerial else windowSerialAtStart,
             windowId = winId,
             sensitiveSystemDialog = sensitive,
             splitPanes = splitPanes,
             screenRevision = 0,
-            contentSerial = contentSerialAtStart,
+            contentSerial = if (stampAfter) svc.contentSerial else contentSerialAtStart,
         )
         val prev = cachedTree
         val sameVisualTree = prev != null &&
@@ -591,7 +593,7 @@ class Screen(private val svc: AgentService) {
         val bytes = ByteArrayOutputStream().also { outBmp.compress(Bitmap.CompressFormat.JPEG, quality, it) }.toByteArray()
         somFor?.let { it.imageW = tw; it.imageH = th }
         outBmp.recycle()
-        bitmap.recycle()
+        // The source is recycled by whoever owns it: the projection stream hands out its live frame.
         return Base64.encodeToString(bytes, Base64.NO_WRAP)
     }
 

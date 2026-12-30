@@ -158,15 +158,17 @@ class MediaProjectionStream(private val context: Context) {
         }
     }
 
-    /** Returns an immutable copy of the newest cached frame, or null when nothing is cached yet. */
+    /**
+     * The newest cached frame, or null when nothing is cached yet. It is the live frame, not a copy:
+     * a 720x1600 copy costs 4.6MB per capture. Callers must not recycle it or draw into it.
+     */
     fun latestBitmap(): Bitmap? {
         val reader = imageReader
         if (reader != null && !stopped.get() && minFrameGapMs == 0L) {
             runCatching { drainLatest(reader) }
         }
         synchronized(lock) {
-            val frame = cachedFrame?.takeIf { !it.isRecycled } ?: return null
-            return runCatching { frame.copy(Bitmap.Config.ARGB_8888, false) }.getOrNull()
+            return cachedFrame?.takeIf { !it.isRecycled }
         }
     }
 

@@ -732,7 +732,7 @@ class OpenAIRealtimeClient(
             }
             if (idx + 1 < parsed.size && (cmd.verb in Cmd.SCREEN_CHANGING || cmd.verb in Cmd.DRAWING)) {
                 val next = parsed[idx + 1]
-                val fresh = if (cmd.verb in Cmd.DRAWING && next.verb in Cmd.DRAWING) currentObs else svc.screen.treeAsync(forceFresh = true)
+                val fresh = if (cmd.verb in Cmd.DRAWING && next.verb in Cmd.DRAWING) currentObs else svc.screen.treeAsync(forceFresh = true, stampAfter = true)
                 if (BatchPolicy.canContinue(cmd, next, currentObs, fresh)) {
                     currentObs = fresh
                     continue
@@ -745,7 +745,7 @@ class OpenAIRealtimeClient(
         val tAct = SystemClock.uptimeMillis()
         svc.awaitIdle(quietMs = 200, maxMs = 1100)
         val tSettle = SystemClock.uptimeMillis()
-        var after = svc.screen.treeAsync(forceFresh = true)
+        var after = svc.screen.treeAsync(forceFresh = true, stampAfter = true)
         if (parsed.size == 1 && parsed[0].verb == "tap" &&
             after.pkg == initialObs.pkg && after.fingerprint == initialObs.fingerprint &&
             after.windowSerial == initialObs.windowSerial &&
@@ -759,7 +759,7 @@ class OpenAIRealtimeClient(
                 if (retryOut.ok) {
                     log += "auto-retry ${retryCmd.raw} -> ${retryOut.note}"
                     svc.awaitIdle(quietMs = 180, maxMs = 900)
-                    after = svc.screen.treeAsync(forceFresh = true)
+                    after = svc.screen.treeAsync(forceFresh = true, stampAfter = true)
                 }
             } else {
                 log += "verify: no visible or state change after tap"

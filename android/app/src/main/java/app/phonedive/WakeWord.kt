@@ -204,6 +204,8 @@ class WakeWord(private val context: Context, private val onWake: () -> Unit) {
         val featBuf = ArrayDeque<FloatArray>(kwFrames + 8)
         var framesSeen = 0
         var activeHangover = 0 // Keeps classifier running 2.5s AFTER speech stops (critical: wake peak arrives post-word!).
+        /** A slow average of the input level, used as the silence threshold. */
+        var noiseFloor = 0.0
         var lastLogAt = 0L
         var logPeakScore = 0f
         var logPeakRms = 0.0
@@ -230,14 +232,23 @@ class WakeWord(private val context: Context, private val onWake: () -> Unit) {
                 }
                 val rms = sqrt(sumSq / step)
                 if (rms > logPeakRms) logPeakRms = rms
-                if (rms >= 90.0) activeHangover = 32 // 32 * 80ms = ~2.5s hangover after voice activity!
+                // A fixed 90 is about -51dBFS, which most street noise sits above, so the saving would
+                // never happen. The floor follows the quiet end of the signal instead.
+                noiseFloor = if (noiseFloor <= 0.0) rms else noiseFloor * 0.98 + rms * 0.02
+                val quietRms = maxOf(90.0, noiseFloor * 2.5)
+                if (rms >= quietRms) activeHangover = 32 // 32 * 80ms = ~2.5s hangover after voice activity!
                 else if (activeHangover > 0) activeHangover--
 
                 // Silence runs no mel and no embedding: 25 ONNX frames a second on a weak CPU was
-                // most of the wake word's battery. The window restarts when speech begins, so it never
-                // mixes silence into the first frame after a pause.
-                if (rms < 90.0 && activeHangover <= 0) {
-                    melBuf.clear(); featBuf.clear(); framesSeen = 0
+                // most of the wake word's battery. melBuf is left alone on purpose: it starts as 76
+                // rows of 1.0f, which is the silence the model was trained on, and emptying it would
+                // feed zeros into the embedding for the first blocks after every pause.
+                if (rms < quietRms && activeHangover <= 0) {
+                    // The embedding window is kept, and the mel rows are put back the way the model
+                    // expects them: emptying either left the classifier with zeros for the first
+                    // blocks after a pause, which is why the wake word missed the first attempt.
+                    melBuf.clear()
+                    repeat(76) { melBuf.addLast(FloatArray(32) { 1.0f }) }
                     continue
                 }
                 val mels = runMel(rawWindow) ?: continue
