@@ -797,18 +797,19 @@ class Screen(private val svc: AgentService) {
         node.viewIdResourceName?.substringAfterLast('/')?.replace('_', ' ')?.take(40) ?: ""
 
     private fun role(node: AccessibilityNodeInfo): String {
-        // A CharSequence, not a String: className.toString() allocated one per node of every walk,
-        // and the package prefix does not change any of the matches below.
+        // A CharSequence, not a String: className.toString() allocated one per node of every walk.
+        // Matched on the whole name, not on a dotted suffix: MaterialButton, AppCompatButton,
+        // SwitchCompat and AppCompatCheckBox carry the word without a dot in front of it.
         val c: CharSequence = node.className ?: ""
         return when {
             node.isEditable -> "field"
-            c.contains(".Switch") -> "switch"
-            c.contains(".CheckBox") -> "checkbox"
-            c.contains(".RadioButton") -> "radio"
-            c.contains(".Button") -> "button"
-            c.contains(".Image") -> "icon"
+            c.contains("Switch") -> "switch"
+            c.contains("CheckBox") -> "checkbox"
+            c.contains("RadioButton") -> "radio"
+            c.contains("Button") -> "button"
+            c.contains("Image") -> "icon"
             node.isScrollable -> "list"
-            c.contains(".Tab") -> "tab"
+            c.contains("Tab") && !c.contains("Table") -> "tab"
             else -> "item"
         }
     }
