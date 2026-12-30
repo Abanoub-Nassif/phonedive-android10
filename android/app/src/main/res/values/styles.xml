@@ -12,9 +12,13 @@
         <item name="android:windowLightNavigationBar">false</item>
     </style>
 
+    <!-- Opaque on purpose: most of the app's dialogs are a title, a message and buttons, and their
+         panel comes from this theme. A transparent window left the text hanging over the app. -->
     <style name="Theme.PhoneDive.Dialog" parent="Theme.Material3.Dark.Dialog">
-        <item name="android:windowBackground">@android:color/transparent</item>
-        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@drawable/dive_dialog_panel</item>
+        <item name="android:windowIsTranslucent">false</item>
         <item name="android:windowNoTitle">true</item>
+        <item name="android:colorBackground">#F216233B</item>
+        <item name="android:textColorPrimary">#FFEAF2FF</item>
     </style>
 </resources>

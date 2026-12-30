@@ -1879,7 +1879,7 @@ class MainActivity : Activity() {
         minimumHeight = dp(if (primary) 46f else 42f)
         setPaddingRelative(dp(if (primary) 16f else 13f), 0, dp(if (menu) 9f else 15f), 0)
         background = diveCardDrawable(d, 999f, if (primary) DivePalette.SKY_BLUE else DivePalette.HAIRLINE, bgCard)
-        applySkyElevation(if (primary) 5f else 2f, 0x260C1E38)
+        applySkyElevation(if (primary) 5f else 2f)
         val iconSize = dp(if (primary) 20f else 17f)
         addView(iconView(icon, if (primary) accentBlue else textMuted), LinearLayout.LayoutParams(iconSize, iconSize).apply { marginEnd = dp(8f) })
         contentDescription = label

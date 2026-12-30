@@ -241,11 +241,13 @@ class Overlay(private val svc: AgentService) {
             val sx = svc.prefs.pillX
             val sy = svc.prefs.pillY
             val h = svc.screen.size().second
+            // Only sanity: the place is his as long as it is on this screen. Testing it against the
+            // capsule's current width threw the choice away the first time a label grew.
             if (sx != Int.MIN_VALUE && sy != Int.MIN_VALUE &&
-                sx in 0..(screenW - width) && sy in 0..(h - height)
+                sx in 0..screenW && sy in 0..h
             ) {
                 pill.compact = false
-                p.gravity = Gravity.TOP or Gravity.START
+                p.gravity = Gravity.TOP or Gravity.LEFT
                 // The width follows the label, so a longer one has to stay on the screen from where he
                 // put it rather than run off the edge.
                 p.x = sx.coerceIn(0, (screenW - width).coerceAtLeast(0))
@@ -278,8 +280,10 @@ class Overlay(private val svc: AgentService) {
         val newX = x.coerceIn(edge, (screenW - width - edge).coerceAtLeast(0))
         // The state changes six to ten times per interaction and each change asks for a re-dock: only a
         // real change is worth a WindowManager round trip.
-        if (!force && p.width == width && p.x == newX && p.y == y && p.height == height) return@post
-        p.gravity = Gravity.TOP or Gravity.START
+        if (signature == placedFor && p.width == width && p.x == newX && p.y == y && p.height == height) return@post
+        // LEFT, not START: x is measured from the left edge here, and a window's START follows the
+        // phone locale while the app has its own language.
+        p.gravity = Gravity.TOP or Gravity.LEFT
         p.x = newX
         p.y = y
         p.width = width
@@ -1342,6 +1346,14 @@ class Overlay(private val svc: AgentService) {
         private var downX = 0f; private var downY = 0f; private var startX = 0; private var startY = 0; private var downAt = 0L
         private var dragged = false; private var swipedLeft = false
         private val longPress = Runnable { if (!dragged && !swipedLeft) svc.endSession("pill long press") }
+        /** Repaints the capsule while it is held: the press ring has to move on its own. */
+        private val pressFrame = object : Runnable {
+            override fun run() {
+                if (downAt <= 0L) return
+                canvasView.invalidatePill()
+                postOnAnimation(this)
+            }
+        }
 
         var compact = false
         /** Height of the docked capsule in px, set once by dockPill; PILL_H is only the default. */
@@ -1456,6 +1468,9 @@ class Overlay(private val svc: AgentService) {
                         -90f, 360f * held, false, pressArc,
                     )
                 }
+                // The capsule is drawn on canvasView, not on this view: a frame has to be asked for
+                // while it is held, or the ring never moves.
+                canvasView.invalidatePill()
             }
             if (es < 1f && from != state) drawIcon(canvas, from, cx, cy, ((1f - es) * 255).toInt())
             drawIcon(canvas, state, cx, cy, if (from == state) 255 else (es * 255).toInt())
@@ -1480,8 +1495,11 @@ class Overlay(private val svc: AgentService) {
             }
 
             canvas.restore()
-            if (raw < 1f || progress(tState) < 1f || (state != AgentState.IDLE && state != AgentState.DONE))
-                canvasView.invalidatePill()
+            // downAt: the ring that shows the long press has to be redrawn while it is being held, and
+            // the capsule is usually IDLE for the whole 1500ms - so nothing else asked for a frame.
+            if (raw < 1f || progress(tState) < 1f || downAt > 0L ||
+                (state != AgentState.IDLE && state != AgentState.DONE)
+            ) canvasView.invalidatePill()
         }
 
         private fun drawIcon(canvas: Canvas, st: AgentState, cx: Float, cy: Float, alpha: Int) {
@@ -1565,6 +1583,8 @@ class Overlay(private val svc: AgentService) {
                     downAt = SystemClock.uptimeMillis()
                     dragged = false; swipedLeft = false
                     postDelayed(longPress, LONG_PRESS_MS)
+                    removeCallbacks(pressFrame)
+                    postOnAnimation(pressFrame)
                 }
                 MotionEvent.ACTION_MOVE -> {
                     val left = downX - e.rawX          // swipe-left opens the command bar
@@ -1591,6 +1611,7 @@ class Overlay(private val svc: AgentService) {
                 }
                 MotionEvent.ACTION_UP -> {
                     removeCallbacks(longPress)
+                    removeCallbacks(pressFrame)
                     downAt = 0L
                     if (dragged) {
                         // He chose this place: keep it, even after a restart. A nudge under 20dp is
@@ -1614,7 +1635,7 @@ class Overlay(private val svc: AgentService) {
                         !dragged && SystemClock.uptimeMillis() - downAt < 950 -> svc.agent.pillTapped()
                     }
                 }
-                MotionEvent.ACTION_CANCEL -> removeCallbacks(longPress)
+                MotionEvent.ACTION_CANCEL -> { removeCallbacks(longPress); removeCallbacks(pressFrame); downAt = 0L }
             }
             return true
         }
