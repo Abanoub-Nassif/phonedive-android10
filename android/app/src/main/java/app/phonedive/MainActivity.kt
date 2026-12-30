@@ -189,8 +189,8 @@ class MainActivity : Activity() {
             layoutDirection = if (isRtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
             clipChildren = false
             clipToPadding = false
-            // The window insets own the top and the bottom (see the inset listener below); these
-            // numbers were overwritten there, so they say what the frame actually gets.
+            // The window insets are added on top of these (see the inset listener below), so these are
+            // the resting gaps, not the final ones.
             setPadding(dp(20f), dp(12f), dp(20f), dp(16f))
         }
 

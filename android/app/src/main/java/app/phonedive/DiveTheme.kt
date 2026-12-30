@@ -102,11 +102,11 @@ fun applyLightEdgeToEdge(activity: Activity) {
 }
 
 /** Applies airy blue-navy tinted shadow styling on API 28+ so frosted cards float cleanly on the sky. */
-fun View.applySkyElevation(elevationDp: Float, spotTint: Int = 0x330C1E38) {
+fun View.applySkyElevation(elevationDp: Float, spotTint: Int = 0x66000000) {
     val d = resources.displayMetrics.density
     elevation = elevationDp * d
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-        outlineAmbientShadowColor = 0x160C1E38
+        outlineAmbientShadowColor = 0x4A000000
         outlineSpotShadowColor = spotTint
     }
 }

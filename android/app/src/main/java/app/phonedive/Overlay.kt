@@ -214,17 +214,22 @@ class Overlay(private val svc: AgentService) {
      */
     fun dockPill(force: Boolean = false) = main.post {
         val p = pillParams ?: return@post
-        if (!shown || draggedByUser) return@post
+        if (!shown) return@post
         val screenW = svc.resources.displayMetrics.widthPixels
+        // The capsule is as wide as its label, wherever the pill sits. While he is dragging it the place
+        // is his, but the window still follows the label: a frozen window is the untouchable part again.
+        val width = maxOf(dp(PILL_H + 12f).toInt(), pill.capsuleWidth().toInt()).coerceAtMost(screenW)
+        if (draggedByUser) {
+            applyPillWidth(p, width, screenW)
+            return@post
+        }
         val bar = statusBarPx()
         val cut = cutoutRect
         val signature = "${screenW}x${bar}:${cut?.left},${cut?.top},${cut?.right},${cut?.bottom}"
         if (!force && signature == placedFor) return@post
         placedFor = signature
-        // The pill keeps its original height: it is docked, not shrunk. Its width is the capsule's,
-        // because a window narrower than what is drawn leaves the drawn part untouchable.
+        // The pill keeps its original height: it is docked, not shrunk.
         val height = dp(PILL_H).toInt()
-        val width = maxOf(dp(PILL_H + 12f).toInt(), pill.drawnWidth().toInt()).coerceAtMost(screenW)
         var x: Int
         // Below the status bar, never inside it: a capsule drawn in the strip sits under the clock.
         var y = bar
@@ -270,13 +275,26 @@ class Overlay(private val svc: AgentService) {
         }
         pill.dockedHeight = height.toFloat()
         pill.compact = false
+        val newX = x.coerceIn(edge, (screenW - width - edge).coerceAtLeast(0))
+        // The state changes six to ten times per interaction and each change asks for a re-dock: only a
+        // real change is worth a WindowManager round trip.
+        if (!force && p.width == width && p.x == newX && p.y == y && p.height == height) return@post
         p.gravity = Gravity.TOP or Gravity.START
-        p.x = x.coerceIn(edge, (screenW - width - edge).coerceAtLeast(0))
+        p.x = newX
         p.y = y
         p.width = width
         p.height = height
         runCatching { wm.updateViewLayout(pill, p) }
         canvasView.invalidatePill()
+    }
+
+    /** Width-only update, for the case where the pill's place belongs to the person dragging it. */
+    private fun applyPillWidth(p: WindowManager.LayoutParams, width: Int, screenW: Int) {
+        if (p.width == width) return
+        val edge = dp(4f).toInt()
+        p.width = width
+        p.x = p.x.coerceIn(edge, (screenW - width - edge).coerceAtLeast(0))
+        runCatching { wm.updateViewLayout(pill, p) }
     }
 
     fun hide() {
@@ -300,10 +318,11 @@ class Overlay(private val svc: AgentService) {
         val notice = TextView(svc).apply {
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
             layoutDirection = overlayDirection()
+            // The same surface as the answer card, so the last thing a session shows matches the rest.
             background = GradientDrawable().apply {
-                setColor(0xF0101014.toInt())
+                setColor(0xF5111827.toInt())
                 cornerRadius = dp(24f)
-                setStroke(maxOf(1, dp(1f).toInt()), 0x55FFFFFF)
+                setStroke(maxOf(1, dp(1f).toInt()), 0x553B82F6)
             }
             text = message
             textSize = 13.5f
@@ -426,7 +445,7 @@ class Overlay(private val svc: AgentService) {
         }
         val input = EditText(svc).apply {
             hint = uiRes.getString(R.string.hint_follow_up)
-            setHintTextColor(0xFF64748B.toInt())
+            setHintTextColor(0xFF94A3B8.toInt())
             setTextColor(Color.WHITE)
             textSize = 14f
             isSingleLine = true
@@ -467,7 +486,7 @@ class Overlay(private val svc: AgentService) {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             // 0.70 of the screen plus a 0.62-of-screen card put a third of it under the bottom edge,
             // follow-up row and all. The card is placed so that it ends inside the screen.
-            y = if (placeAtTop) dp(72f).toInt()
+            y = if (placeAtTop) dp(72f).toInt().coerceAtMost((sh - cardH - dp(12f).toInt()).coerceAtLeast(dp(8f).toInt()))
             else (sh - cardH - dp(12f).toInt()).coerceAtLeast(dp(72f).toInt())
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN
             title = "PhoneDive answer"
@@ -548,9 +567,12 @@ class Overlay(private val svc: AgentService) {
             val active = svc.prefs.micMode == id
             return TextView(svc).apply {
                 text = label; textSize = 12f
+                gravity = Gravity.CENTER
+                // 12sp and 6dp of padding was a 28dp chip: a thumb misses it.
+                minHeight = dp(48f).toInt()
                 setTypeface(typeface, if (active) Typeface.BOLD else Typeface.NORMAL)
                 setTextColor(if (active) Color.WHITE else 0xFF94A3B8.toInt())
-                setPadding(dp(10f).toInt(), dp(6f).toInt(), dp(10f).toInt(), dp(6f).toInt())
+                setPadding(dp(12f).toInt(), dp(6f).toInt(), dp(12f).toInt(), dp(6f).toInt())
                 background = GradientDrawable().apply {
                     setColor(if (active) 0xFF3B82F6.toInt() else 0xFF1E293B.toInt())
                     cornerRadius = dp(14f)
@@ -577,7 +599,9 @@ class Overlay(private val svc: AgentService) {
         modes.addView(modeChip("type", uiRes.getString(R.string.overlay_chip_type)))
         modes.addView(View(svc), LinearLayout.LayoutParams(0, 1, 1f))
         modes.addView(TextView(svc).apply {
-            text = "✕"; textSize = 15f; setTextColor(0xFF94A3B8.toInt()); setPadding(dp(8f).toInt(), dp(4f).toInt(), dp(4f).toInt(), dp(4f).toInt())
+            text = "✕"; textSize = 15f; setTextColor(0xFF94A3B8.toInt())
+            gravity = Gravity.CENTER
+            minWidth = dp(48f).toInt(); minHeight = dp(48f).toInt()
             setOnClickListener { hideCommandBarNow() }
         })
         box.addView(modes)
@@ -704,11 +728,11 @@ class Overlay(private val svc: AgentService) {
         val proceedLabel = if (isAuto) uiRes.getString(R.string.confirm_proceed_now) else yes
         row.addView(
             button(cancelLabel, 0xFFDC2626.toInt(), false),
-            LinearLayout.LayoutParams(0, dp(44f).toInt(), 1f).apply { marginEnd = dp(10f).toInt() }
+            LinearLayout.LayoutParams(0, dp(48f).toInt(), 1f).apply { marginEnd = dp(10f).toInt() }
         )
         row.addView(
             button(proceedLabel, if (isAuto) 0xFF10B981.toInt() else 0xFF3B82F6.toInt(), true),
-            LinearLayout.LayoutParams(0, dp(44f).toInt(), 1f)
+            LinearLayout.LayoutParams(0, dp(48f).toInt(), 1f)
         )
         box.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12f).toInt() })
         val p = WindowManager.LayoutParams(
@@ -1312,7 +1336,9 @@ class Overlay(private val svc: AgentService) {
         private val ease = DecelerateInterpolator(1.6f)
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = dp(2.4f); strokeCap = Paint.Cap.ROUND }
-        private val label = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = dp(9.5f); isFakeBoldText = true; textAlign = Paint.Align.RIGHT }
+        private val label = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = dp(11f); isFakeBoldText = true; textAlign = Paint.Align.RIGHT }
+        /** The long press that ends a session: its ring shows how much of it is left. */
+        private val pressArc = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
         private var downX = 0f; private var downY = 0f; private var startX = 0; private var startY = 0; private var downAt = 0L
         private var dragged = false; private var swipedLeft = false
         private val longPress = Runnable { if (!dragged && !swipedLeft) svc.endSession("pill long press") }
@@ -1361,7 +1387,7 @@ class Overlay(private val svc: AgentService) {
             state = st; detail = if (st == AgentState.ACTING || st == AgentState.RECORDING) plain(d) else null
             toW = widthOf(newText)
             t0 = now
-            onWidthNeeded?.invoke(maxOf(toW, width.toFloat()))
+            onWidthNeeded?.invoke(capsuleWidth())
             canvasView.invalidatePill()
         }
 
@@ -1381,7 +1407,15 @@ class Overlay(private val svc: AgentService) {
             if (toW == 0f) { toW = widthOf(currentText()); fromW = toW }
         }
 
-        /** Called with the width the capsule needs whenever its label grows; the window follows. */
+        /**
+         * The width the capsule is drawn at. Not drawnWidth(): that one folds in the window's own width,
+         * so a window sized from it could only ever grow, and one long label left a status-bar-wide
+         * window behind - a touch area that swallowed every tap along the top of the screen. This one
+         * follows the animation and shrinks once it has run.
+         */
+        fun capsuleWidth(): Float = maxOf(fromW, toW, capsuleH)
+
+        /** Called with the width the capsule needs whenever its label changes; the window follows. */
         var onWidthNeeded: ((Float) -> Unit)? = null
 
         private fun progress(start: Long = t0) = if (start == 0L) 1f else ((SystemClock.uptimeMillis() - start) / ANIM_MS.toFloat()).coerceIn(0f, 1f)
@@ -1389,6 +1423,9 @@ class Overlay(private val svc: AgentService) {
         fun drawInto(canvas: Canvas, right: Float, top: Float) {
             if (toW == 0f) { toW = widthOf(currentText()); fromW = toW }
             val raw = progress()
+            // Once the shrink has run, fromW is the width being drawn: leaving it at the old, wider value
+            // kept the window wide for good.
+            if (raw >= 1f && fromW != toW) { fromW = toW; onWidthNeeded?.invoke(capsuleWidth()) }
             val e = ease.getInterpolation(raw)
             val es = ease.getInterpolation(progress(tState))
             val h = capsuleH; val w = right
@@ -1408,6 +1445,18 @@ class Overlay(private val svc: AgentService) {
             val cx = w - h / 2; val cy = h / 2
             paint.color = color
             canvas.drawCircle(cx, cy, h / 2 - dp(5f), paint)
+            // A press that will end the session shows how far along it is, so it is not a surprise.
+            if (downAt > 0L && !dragged && !swipedLeft) {
+                val held = ((SystemClock.uptimeMillis() - downAt) / LONG_PRESS_MS.toFloat()).coerceIn(0f, 1f)
+                if (held > 0.04f) {
+                    pressArc.color = 0xFFFFFFFF.toInt()
+                    pressArc.strokeWidth = dp(2.4f)
+                    canvas.drawArc(
+                        RectF(cx - h / 2 + dp(2f), cy - h / 2 + dp(2f), cx + h / 2 - dp(2f), cy + h / 2 - dp(2f)),
+                        -90f, 360f * held, false, pressArc,
+                    )
+                }
+            }
             if (es < 1f && from != state) drawIcon(canvas, from, cx, cy, ((1f - es) * 255).toInt())
             drawIcon(canvas, state, cx, cy, if (from == state) 255 else (es * 255).toInt())
 
@@ -1509,12 +1558,13 @@ class Overlay(private val svc: AgentService) {
                 MotionEvent.ACTION_OUTSIDE -> { svc.agent.userTouched(); return false }
                 MotionEvent.ACTION_DOWN -> {
                     if (SystemClock.uptimeMillis() < svc.ownTouchUntil) return false
+                    downAt = SystemClock.uptimeMillis()
                     downX = e.rawX; downY = e.rawY
                     startX = pillParams?.x ?: 0
                     startY = pillParams?.y ?: 0
                     downAt = SystemClock.uptimeMillis()
                     dragged = false; swipedLeft = false
-                    postDelayed(longPress, 950)
+                    postDelayed(longPress, LONG_PRESS_MS)
                 }
                 MotionEvent.ACTION_MOVE -> {
                     val left = downX - e.rawX          // swipe-left opens the command bar
@@ -1541,6 +1591,7 @@ class Overlay(private val svc: AgentService) {
                 }
                 MotionEvent.ACTION_UP -> {
                     removeCallbacks(longPress)
+                    downAt = 0L
                     if (dragged) {
                         // He chose this place: keep it, even after a restart. A nudge under 20dp is
                         // not a choice, so the pill goes back where it was instead of sitting
@@ -1571,6 +1622,8 @@ class Overlay(private val svc: AgentService) {
 
     private companion object {
         const val PILL_H = 48f
+        /** How long the capsule must be held to end the session; the ring shows the wait. */
+        const val LONG_PRESS_MS = 1500L
         const val ANIM_MS = 240L
         const val MIN_DWELL_MS = 280L
         const val CURSOR_W_DP = 40f
