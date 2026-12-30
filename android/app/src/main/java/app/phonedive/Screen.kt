@@ -279,6 +279,8 @@ class Screen(private val svc: AgentService) {
     /** The size of the last picture actually sent, for a press that arrives with no picture of its own. */
     @Volatile var lastImageW = 0
     @Volatile var lastImageH = 0
+    /** The size the last picture was encoded at: a different size is a different space. */
+    private var lastMaxDim = 0
 
     fun invalidateCache() {
         cachedTree = null
@@ -302,6 +304,20 @@ class Screen(private val svc: AgentService) {
         @Suppress("DEPRECATION")
         wm.defaultDisplay.getRealMetrics(dm)
         return dm.widthPixels to dm.heightPixels
+    }
+
+    /**
+     * The picture being sent decides the space: its size is recorded where the next turn, which may
+     * look at the tree before it looks at the picture, can find it.
+     */
+    private fun rememberSpace(somFor: Observation?) {
+        val w = somFor?.imageW ?: 0
+        val h = somFor?.imageH ?: 0
+        if (w <= 0 || h <= 0) return
+        cachedImageW = w
+        cachedImageH = h
+        lastImageW = w
+        lastImageH = h
     }
 
     /** True when the frame behind the next picture is fresh enough for badges to mean anything. */
@@ -562,6 +578,16 @@ class Screen(private val svc: AgentService) {
      * When [somFor] is provided, draws compact Set-of-Marks (#N) badges on the image sent to the VLM.
      */
     suspend fun captureClean(maxDim: Int = 960, quality: Int = 78, somFor: Observation? = null, marks: Boolean = true): String? {
+        // A picture at a new size is a new space: the numbers read off the old one mean nothing here.
+        if (maxDim != lastMaxDim) {
+            lastMaxDim = maxDim
+            lastImageW = 0
+            lastImageH = 0
+            cachedImageW = 0
+            cachedImageH = 0
+            cachedImageBase64 = null
+            cachedImageRevision = -1
+        }
         val rev = somFor?.screenRevision ?: -1
         val wantSom = marks && somFor != null && somFor.elements.isNotEmpty()
         if (rev > 0 && rev == cachedImageRevision && wantSom == cachedImageSom && cachedImageBase64 != null &&
@@ -590,6 +616,10 @@ class Screen(private val svc: AgentService) {
                 somFor.imageW = cachedImageW
                 somFor.imageH = cachedImageH
             }
+            if (cachedImageW > 0 && cachedImageH > 0) {
+                lastImageW = cachedImageW
+                lastImageH = cachedImageH
+            }
             return cachedImageBase64
         }
         val isSplit = somFor?.splitPanes?.size?.let { it >= 2 } == true
@@ -609,6 +639,7 @@ class Screen(private val svc: AgentService) {
                 }
             }
             if (fromStream != null) {
+                rememberSpace(somFor)
                 if (rev > 0) {
                     cachedImageRevision = rev
                     cachedImageSom = wantSom && marksFreshNow()
@@ -627,6 +658,10 @@ class Screen(private val svc: AgentService) {
                     somFor?.let {
                         it.imageW = cachedImageW
                         it.imageH = cachedImageH
+                    }
+                    if (cachedImageW > 0 && cachedImageH > 0) {
+                        lastImageW = cachedImageW
+                        lastImageH = cachedImageH
                     }
                     return cachedImageBase64
                 }

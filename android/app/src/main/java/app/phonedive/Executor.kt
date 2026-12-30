@@ -1254,7 +1254,9 @@ class Executor(private val svc: AgentService) {
     private fun scaleRadius(r: Int, obs: Observation): Int {
         if (!obs.inPictureSpace()) return r
         val iw = if (obs.imageW > 0) obs.imageW else obs.lastImageW
-        return (r.toFloat() * obs.width / iw.coerceAtLeast(1)).toInt().coerceAtLeast(1)
+        // StrokeGeometry takes 0-1000 numbers and scales them itself, so the radius goes back to that
+        // space: a picture pixel becomes the grid unit that draws the same length on screen.
+        return (r * 1000f / iw.coerceAtLeast(1)).toInt().coerceAtLeast(1)
     }
 
     private suspend fun drawCircle(cmd: Cmd, obs: Observation): Outcome {
