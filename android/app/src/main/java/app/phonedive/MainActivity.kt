@@ -150,7 +150,9 @@ class MainActivity : Activity() {
     private val accentBlue = DivePalette.SKY_BLUE
     private val accentGreen = DivePalette.SEA
     private val accentRed = DivePalette.CORAL_DEEP
-    private val dialogTheme = android.R.style.Theme_DeviceDefault_Dialog_Alert
+    // The app's own dialog theme, not the platform's: a platform dialog in a navy app reads as a
+    // window from another program.
+    private val dialogTheme = R.style.Theme_PhoneDive_Dialog
 
     override fun attachBaseContext(newBase: Context) {
         val lang = Prefs(newBase).appLanguage
@@ -2512,14 +2514,6 @@ class MainActivity : Activity() {
     private fun rounded(color: Int, radiusDp: Float, stroke: Int = 0) = GradientDrawable().apply {
         setColor(color); cornerRadius = dp(radiusDp).toFloat()
         if (stroke != 0) setStroke(dp(1f), stroke)
-    }
-
-    private fun iconBadge(glyph: String, hue: DivePalette.Hue, sizeDp: Float = 34f) = TextView(this).apply {
-        text = glyph
-        textSize = (sizeDp * 0.44f).coerceIn(12f, 16f)
-        gravity = Gravity.CENTER
-        setTextColor(textPrimary)
-        background = diveBadgeDrawable(d, hue, sizeDp * 0.32f)
     }
 
     private fun card() = LinearLayout(this).apply {

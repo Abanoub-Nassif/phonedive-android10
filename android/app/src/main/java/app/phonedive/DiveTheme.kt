@@ -68,13 +68,6 @@ object DivePalette {
     /** Section headers in Settings: brighter than the muted body text so they read as headers. */
     const val SECTION_LABEL = 0xFFAFC3DC.toInt()
 
-    enum class Hue(val start: Int, val end: Int) {
-        SKY(0xFFBDE6FF.toInt(), 0xFF78C4FC.toInt()),
-        SUN(0xFFFFEDBD.toInt(), 0xFFFCBC78.toInt()),
-        CORAL(0xFFFFDBCF.toInt(), 0xFFFA9F8E.toInt()),
-        CLOUD(0xFFCCF5FF.toInt(), 0xFF8CDDFB.toInt()),
-        TEAL(0xFFC2F7ED.toInt(), 0xFF7FE0D4.toInt()),
-    }
 }
 
 /** Configures transparent sunlit edge-to-edge bars with dark status/navigation glyphs. */
@@ -136,11 +129,6 @@ fun diveQuietPill(d: Float, radiusDp: Float = 999f): GradientDrawable =
         setColor(DivePalette.FIELD_FILL)
         cornerRadius = radiusDp * d
         setStroke((1f * d).toInt().coerceAtLeast(1), 0x1D0C1E38)
-    }
-
-fun diveBadgeDrawable(d: Float, hue: DivePalette.Hue, radiusDp: Float = 11f): GradientDrawable =
-    GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(hue.start, hue.end)).apply {
-        cornerRadius = radiusDp * d
     }
 
 /**
